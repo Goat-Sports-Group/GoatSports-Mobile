@@ -1,0 +1,1 @@
+import{FriendsScreen}from'@/presentation/screens/client/friends-screen';import{router}from'expo-router';export default function Route(){return <FriendsScreen onBack={()=>router.back()} onChat={id=>router.push({pathname:'/player/chat/[id]',params:{id}})}/>}

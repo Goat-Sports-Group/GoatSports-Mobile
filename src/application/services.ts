@@ -1,0 +1,40 @@
+import type { AuthUseCases } from './use-cases/auth-use-cases';
+import type { AuditLogUseCases } from './use-cases/audit-log-use-cases';
+import type { DashboardUseCase } from './use-cases/dashboard-use-case';
+import type { NotificationUseCases } from './use-cases/notification-use-cases';
+import type { OwnerApplicationUseCases } from './use-cases/owner-application-use-cases';
+import type { RoleUseCases } from './use-cases/role-use-cases';
+import type { UserUseCases } from './use-cases/user-use-cases';
+import type { SessionManager } from './session-manager';
+import type { BookingUseCases } from './use-cases/booking-use-cases';
+import type { VenueUseCases } from './use-cases/venue-use-cases';
+import type { CommunityUseCases } from './use-cases/community-use-cases';
+import type { ClientFeatureUseCases } from './use-cases/client-feature-use-cases';
+import type { OwnerUseCases } from './use-cases/owner-use-cases';
+import type { SocialUseCases } from './use-cases/social-use-cases';
+import type { PlatformUseCases } from './use-cases/platform-use-cases';
+import type { OperationsUseCases } from './use-cases/operations-use-cases';
+import type { HomeLocationStore } from './home-location';
+import type { PreferencesRepository } from './preferences';
+
+export interface ApplicationServices {
+  externalVenues: import('./use-cases/external-venue-use-cases').ExternalVenueUseCases;
+  preferences: PreferencesRepository;
+  homeLocation: HomeLocationStore;
+  operations: OperationsUseCases;
+  platform: PlatformUseCases;
+  auth: AuthUseCases;
+  auditLogs: AuditLogUseCases;
+  dashboard: DashboardUseCase;
+  notifications: NotificationUseCases;
+  ownerApplications: OwnerApplicationUseCases;
+  roles: RoleUseCases;
+  users: UserUseCases;
+  session: SessionManager;
+  bookings: BookingUseCases;
+  venues: VenueUseCases;
+  community: CommunityUseCases;
+  clientFeatures: ClientFeatureUseCases;
+  owner: OwnerUseCases;
+  social: SocialUseCases;
+}

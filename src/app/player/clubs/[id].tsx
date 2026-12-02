@@ -1,0 +1,1 @@
+import{ClubDetailScreen}from'@/presentation/screens/client/club-detail-screen';import{router,useLocalSearchParams}from'expo-router';export default function Route(){const{id}=useLocalSearchParams<{id:string}>();return <ClubDetailScreen id={id} onBack={()=>router.back()} onChat={room=>router.push({pathname:'/player/chat/[id]',params:{id:room}})}/>}

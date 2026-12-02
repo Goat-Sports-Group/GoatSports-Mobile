@@ -1,0 +1,89 @@
+{
+  "expo": {
+    "name": "GOAT Sports",
+    "slug": "goat-sports-admin-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/branding/app-icon.png",
+    "scheme": "goatsports",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "icon": "./assets/branding/app-icon.png",
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#073A29",
+        "foregroundImage": "./assets/branding/app-icon.png"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "package": "com.duc22693131.goatsportsadminmobile"
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/branding/app-icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/BeVietnamPro-Regular.ttf",
+            "./assets/fonts/BeVietnamPro-SemiBold.ttf",
+            "./assets/fonts/BeVietnamPro-Bold.ttf",
+            "./assets/fonts/BeVietnamPro-ExtraBold.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "GOAT Sports cần truy cập ảnh và video để cập nhật hồ sơ, đăng bài và gửi ảnh trong tin nhắn.",
+          "cameraPermission": "Cho phép GOAT Sports quét mã QR nhận sân và xác minh chủ sân.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#073A29",
+          "image": "./assets/branding/goat.png",
+          "imageWidth": 180
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép GOAT Sports quét mã QR nhận sân và xác minh chủ sân.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Cho phép GOAT Sports tìm sân và đối thủ gần bạn."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "2f4598f9-7275-447c-9505-61c01615a3dd"
+      }
+    }
+  }
+}

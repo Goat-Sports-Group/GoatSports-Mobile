@@ -1,0 +1,1 @@
+import{MatchmakingScreen}from'@/presentation/screens/client/matchmaking-screen';import{router}from'expo-router';export default function Route(){return <MatchmakingScreen onBack={()=>router.back()} onChat={id=>router.push({pathname:'/player/chat/[id]',params:{id}})}/>}

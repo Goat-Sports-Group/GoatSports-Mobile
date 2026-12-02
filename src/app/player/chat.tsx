@@ -1,0 +1,1 @@
+import{ChatListScreen}from'@/presentation/screens/client/chat-screen';import{router}from'expo-router';export default function Route(){return <ChatListScreen onBack={()=>router.back()} onRoom={id=>router.push({pathname:'/player/chat/[id]',params:{id}})}/>}

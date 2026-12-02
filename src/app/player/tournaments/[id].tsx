@@ -1,0 +1,1 @@
+import{TournamentDetailScreen}from'@/presentation/screens/client/tournament-detail-screen';import{router,useLocalSearchParams}from'expo-router';export default function Route(){const{id}=useLocalSearchParams<{id:string}>();return <TournamentDetailScreen id={id} onBack={()=>router.back()}/>}
