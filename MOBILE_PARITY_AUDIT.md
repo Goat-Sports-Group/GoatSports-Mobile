@@ -1,7 +1,92 @@
 # Đối chiếu ba FE với GoatSports-Mobile
 
-Ngày đối chiếu gần nhất: 2026-11-03. Ba thư mục FE được giữ nguyên, chỉ đọc source
-và lịch sử Git; `git ls-remote` chỉ đọc remote để xác minh phiên bản main.
+Ngày đối chiếu gần nhất: **2026-12-06** (Asia/Saigon). Chỉ sửa `GoatSports-Mobile`.
+Ba FE web và các backend giữ nguyên. Không fetch/pull, commit, push hoặc deploy.
+
+## Rà lại source sau khi ba FE chuyển Git — 06/12/2026
+
+Đọc lại route, UI, DTO, repository/API và các file tiến trình mobile. Không dùng
+thứ tự/ngày commit của repository mới để kết luận chức năng còn thiếu. Các object
+snapshot cũ vẫn đọc được nên dùng **diff nội dung cây source** với mốc 03/11,
+kèm kiểm tra file hiện tại và API thực. Hash SHA-256 trước/sau xác nhận **1.128
+file source/manifest** của ba FE web không đổi, không có file source mới và Git
+status của cả ba giữ nguyên.
+
+| Nguồn đang đọc | HEAD tham chiếu | File source/manifest kiểm tra |
+| --- | --- | --- |
+| Frontend Auth | `1ee7a79e` | 122 |
+| Frontend Admin | `7f362356` | 536 |
+| Frontend Client | `9762ad6b` | 470 |
+| Mobile trước đợt sửa | `feb9f20` | Working tree sạch lúc bắt đầu |
+
+| Khoảng trống/lỗi xác nhận từ source hoặc kiểm thử | Đã bổ sung/sửa trên mobile |
+| --- | --- |
+| Ghép đội còn cho phép đại diện cả CLB mà không chọn đủ người | Bỏ nhánh `CLUB_SIDE`; mọi hình thức yêu cầu đủ từng đồng đội, gửi `partnerIds` và `teammateClubId`; giữ AI/MANUAL, nguồn CLB/bạn bè/tuyển người |
+| Client có quyết định kiểm duyệt và khiếu nại cá nhân | `/player/content-moderation`: phân trang, lý do/nội dung/trạng thái hiện tại, kết quả khiếu nại, form 10–2.000 ký tự, chống gửi lặp, tải lại theo focus/thông báo; thông báo CONTENT_REPORT/CONTENT_APPEAL mở đúng màn |
+| Client mở bảng tin cho khách | Khách xem tối đa 10 bài/trang đầu, tìm/lọc bài công khai; thao tác tương tác chuyển đăng nhập và giữ liên kết quay lại; không tải tab riêng của tài khoản |
+| Phiên đăng nhập bị thay thế được xử lý như hết hạn/bị khóa | `SESSION_REPLACED` không refresh lại; thông báo đúng lý do. Sự kiện WebSocket kiểm tra `/me` để tab dùng chung cookie mới vẫn hoạt động; khôi phục phiên không refresh với lỗi thu hồi rõ ràng |
+| Admin xem báo cáo chỉ thấy văn bản và số lượng tệp | Hiện ảnh/tệp, môn, nội dung khoe trận/giải, bài tuyển người và bài gốc được chia sẻ một cấp |
+| Owner/Admin còn dùng thông tin khách vãng lai | Thêm `customerName`/`customerPhone` từ server cho đơn online; giữ fallback dữ liệu cũ |
+| Owner check-in chỉ chọn nhãn Online | Tạo QR payOS khoản còn lại, polling và xác minh server trước check-in ONLINE; chuyển tiền mặt hủy các khoản đang chờ trước khi xác nhận |
+| Lịch owner thiếu chi tiết slot có đơn/giải | Xem khách, liên hệ, nguồn, trạng thái cọc/tiền còn lại, mở vé hoặc giải; tải lỗi có thử lại; không cho sửa slot đã đặt |
+| Báo cáo owner không giữ ngữ cảnh cơ sở/ngày | Nhận `venueId/fromDate/toDate`, kiểm tra ngày; lối mở báo cáo từ từng cơ sở; danh sách đơn nhận query từ liên kết |
+| Thử live: Đặt sân cho trận POST ngay, bỏ qua xác nhận | `prepareMatchVenueCheckout` chỉ GET kiểm tra slot, mở đúng sân/ngày/slot/kèo và tự mở bảng xác nhận. Chỉ POST khi bấm Thanh toán; tiếp tục dùng checkout khóa lặp, tiền server, đăng ký booking vào kèo trước payment |
+| Thử live: vé có thể còn chờ thanh toán sau khi hủy; vé hủy chưa trả tiền hiện Đã cọc | Polling vé PENDING_PAYMENT để nhận thay đổi bất đồng bộ; vé CANCELLED/EXPIRED chưa có depositPaymentId hiện Chưa thanh toán cọc và 0đ |
+
+Auth không thêm nghiệp vụ xác thực so với snapshot cũ; thay đổi còn lại chủ yếu
+là hiệu ứng web. Các hiệu ứng con trỏ/GSAP không phải chức năng mobile cần sao chép.
+QR cọc vẫn hiển thị trong app; không mở browser để trả cọc.
+
+## Kiểm thử backend thật và Chrome deploy — 06/12/2026
+
+- Android Emulator / Expo Go **SDK 54**, React Compiler, source thật và API HTTPS
+  thật; experience kiểm thử riêng, không mock HTTP/cookie/WebSocket và không thay APK.
+- Chrome đăng nhập `an.dk270` ở `https://www.goatsports.click/home`; mobile dùng
+  `tram.nt242`. Cầu lông đơn, 07/12/2026, rảnh 19:00–22:00, bán kính 20 km.
+  Hai phía ghép được **91%**, cùng session, chấp nhận hai chiều, gợi ý sân và lựa
+  chọn sân đồng bộ. Đã chạy ba phiên để kiểm cả hai thứ tự vào hàng chờ và kiểm lại
+  checkout sau sửa; cả ba phiên đều đã hủy khi kết thúc.
+- Session chạy lại sau sửa: `38b19cea-5164-4592-90e1-e7bf93e0aad2`. Mobile được
+  phân công đặt sân. Bảng xác nhận mở đúng Sân B, Trung Tâm Cầu Lông Phú Nhuận,
+  07/12, 19:00–20:00; **bookingId vẫn null trước khi bấm Thanh toán**.
+- Booking `GSC7D3S8` (`55658bf1-e9d6-4ace-9521-326fc1d69ca6`): tổng **182.000đ**,
+  cọc **54.600đ**, còn lại **127.400đ**. Native tạo đúng một booking, đăng ký kèo,
+  tạo payment/attempt và nhận VietQR trong cùng bảng. Clipboard native đọc đúng
+  `54600`. Đã xác nhận hủy trên native; backend trả CANCELLED và slot 19:00–20:00
+  trở lại AVAILABLE. Vé mở lại hiện Chưa thanh toán cọc 0đ.
+- Đơn `GS1C1ZTO` của lượt phát hiện lỗi trước sửa cũng đã CANCELLED. Chrome phía
+  đối thủ nhận trạng thái hủy; Chrome Admin chủ sân `huong.nguyenthimai` thấy đúng
+  cả hai đơn do mobile tạo, đúng tên khách và trạng thái chưa thanh toán/đã hủy.
+- API thật `GET /social/reports/decisions/me?page=1&size=10` trả 200. Không gửi
+  khiếu nại thật, sửa hồ sơ hay thao tác kiểm duyệt trên dữ liệu demo.
+
+Kiểm chứng tự động: `npm run check`, `npm run lint` (0 warning),
+`npm run test:contracts`, `git diff --check` đạt. Contract mới
+`scripts/contracts-sync-2026-12-06.cjs` kiểm tất cả hình thức/đội đủ người, đọc slot
+trước checkout, quyền người đặt sân, khiếu nại/phân trang/thông báo, phiên bị thay,
+khoản thu check-in và vé hủy chưa trả cọc. Expo export Android/iOS/web thành công,
+**133 route**. Chrome smoke bundle mới: **6/6 ca, 46 request mô phỏng**, không lỗi
+JS/endpoint thiếu: kiểm duyệt/phân trang/khiếu nại/lỗi-thử lại, khách xem bảng tin,
+guard dữ liệu riêng, QR khoản còn lại chờ server rồi check-in, chi tiết lịch/khách.
+Camera worker được stub trong smoke web; không coi đó là kiểm thử camera.
+
+Artifact (gitignored) tại `.expo/verification/live-parity-2026-12-06/`:
+`result-summary.json`, `web-baseline.json`, `web-unchanged-verification.json`,
+`native-final-network.log`, `live-*.json`, ảnh `native-*`/`web-*`/`owner-*`,
+`ui/results.json` và `final-export.log`. Không lưu mật khẩu/cookie/token demo vào
+source, báo cáo hoặc fixture. Tài khoản lấy từ file MD người dùng cung cấp.
+
+Giới hạn: **không chuyển tiền thật**, nên chưa xác nhận nhận cọc thành công,
+check-in/hoàn tiền thật hoặc toàn bộ nghiệp vụ sau trận. Đôi/đội các môn đã kiểm
+contract, chưa chạy toàn bộ ma trận live. iOS chỉ kiểm bundle. Một GET từ Chrome
+từng lỗi mạng và thành công khi thử lại; backend có lúc trả `MATCHED` kèm
+`session: null` sau hủy, nên không dùng nhãn status đơn lẻ để khẳng định còn kèo.
+Google native SSO vẫn theo giới hạn hợp đồng ghi trong `docs/google-login-native.md`.
+
+## Mốc đối chiếu 03/11/2026 (lịch sử)
+
+Các snapshot và quyết định bên dưới thuộc đợt 03/11 hoặc trước đó; nhánh ghép CLB
+đại diện và lối tắt tạo đơn ghép trận đã được thay bằng triển khai 06/12 ở trên.
 
 | Nguồn | Snapshot | Phạm vi |
 | --- | --- | --- |

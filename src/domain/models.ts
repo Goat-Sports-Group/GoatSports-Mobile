@@ -336,6 +336,8 @@ export interface Booking {
   createdAt: string;
   venueName?: string;
   courtName?: string;
+  customerName?: string;
+  customerPhone?: string;
   cancellation?: BookingCancellation;
   review?: PublicVenueReview | null;
 }

@@ -172,9 +172,12 @@ export class HttpClient {
     if (
       response.status === 401 &&
       !isPublicAuthRequest &&
-      ['ACCOUNT_BLOCKED', 'ACCOUNT_DELETION_PENDING', 'ACCOUNT_INACTIVE'].includes(
-        failure?.code ?? '',
-      )
+      [
+        'ACCOUNT_BLOCKED',
+        'ACCOUNT_DELETION_PENDING',
+        'ACCOUNT_INACTIVE',
+        'SESSION_REPLACED',
+      ].includes(failure?.code ?? '')
     ) {
       this.unauthorizedHandler?.(failure!.code!);
       throw failure;

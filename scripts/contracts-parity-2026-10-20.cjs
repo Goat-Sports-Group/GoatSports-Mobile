@@ -88,7 +88,6 @@ module.exports = async ({ http, requests, respond }) => {
     assert.equal(isPublicPlayerRoute(path), true);
   for (const path of [
     '/player/bookings',
-    '/player/feed',
     '/player/friends',
     '/player/settings',
     '/player/venues/v/private',

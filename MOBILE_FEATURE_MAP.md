@@ -1,6 +1,6 @@
 # GOAT Sports Mobile — Feature Map
 
-> Cập nhật lần cuối: 2026-11-03. Đây là điểm bắt đầu khi đồng bộ tính năng từ
+> Cập nhật lần cuối: 2026-12-06. Đây là điểm bắt đầu khi đồng bộ tính năng từ
 > `GoatSports-Frontend-Auth`, `GoatSports-Frontend-Admin` và `GoatSports-Frontend-Client`.
 > Bảng này ghi nhận trạng thái tại phiên bản đã đối chiếu. Khi FE thay đổi, cần đọc lại
 > route, UI và API liên quan; riêng nhãn `Đã có` không chứng minh mobile đã theo kịp FE.
@@ -14,6 +14,40 @@
 - `Chưa có`: tồn tại trên web nhưng chưa được triển khai trên mobile.
 - Kiến trúc mobile: `domain → application ← infrastructure`, UI nằm ở `presentation`,
   khởi tạo dependency duy nhất tại `src/composition/create-application.ts`.
+
+## Đồng bộ source hiện tại và kiểm thử live — 2026-12-06
+
+Đã rà trực tiếp route/UI/DTO/API của Auth `1ee7a79e`, Admin `7f362356`, Client
+`9762ad6b`; không dùng lịch sử commit mới để suy ra độ đồng bộ. Hash trước/sau xác
+nhận 1.128 file source/manifest của ba web FE giữ nguyên. Chỉ sửa Mobile.
+
+- Ghép đội yêu cầu đủ từng người theo thể thức; bỏ đại diện cả CLB không có roster.
+  Giữ AI/MANUAL và chọn đồng đội từ CLB/bạn bè/đăng tuyển; gửi đúng partnerIds/teammateClubId.
+- Thêm `/player/content-moderation`, xem quyết định/trạng thái/lý do, phân trang,
+  khiếu nại 10–2.000 ký tự, kết quả và cập nhật từ thông báo. Nút trong bảng tin
+  và thông báo cá nhân dẫn tới đúng màn.
+- Khách xem 10 bài công khai trang đầu; tương tác chuyển đăng nhập và giữ liên kết.
+  `SESSION_REPLACED` được xử lý riêng, không refresh vòng lặp hoặc báo nhầm bị khóa.
+- Admin xem ảnh/tệp, khoe trận/giải, tuyển người và bài gốc trong nội dung báo cáo.
+  Owner/Admin dùng tên/điện thoại khách online từ server.
+- Owner check-in có QR payOS khoản còn lại và xác minh server, hủy khoản chờ trước
+  thu tiền mặt; lịch có chi tiết đơn/giải và lối mở, báo cáo giữ cơ sở/khoảng ngày.
+- Sửa lỗi phát hiện khi thử live: Đặt sân cho trận đi qua kiểm tra slot và bảng
+  xác nhận trước POST; vé chờ cọc polling để nhận hủy bất đồng bộ; vé hủy chưa trả
+  cọc hiện 0đ, không ghi Đã cọc. QR cọc và clipboard vẫn ở trong app.
+
+**Live:** Android native `tram.nt242` ↔ Chrome web deploy `an.dk270`, cầu lông đơn,
+ghép được **91%**, chấp nhận hai chiều, chọn sân và đồng bộ đơn. Sau sửa đã kiểm
+bảng xác nhận chưa tạo đơn; bấm Thanh toán tạo một đơn `GSC7D3S8`, tổng 182.000đ /
+cọc 54.600đ / còn 127.400đ; VietQR thật, clipboard native đúng 54600, hủy thành công.
+Chrome chủ sân thấy đơn đúng khách; backend trả CANCELLED và slot AVAILABLE.
+Ba phiên ghép và hai đơn của toàn đợt đều đã hủy; không chuyển tiền thật.
+
+Check/lint/contracts/diff-check đạt; export Android/iOS/web **133 route**;
+**6/6 smoke UI, 46 request giả lập** đạt. Chi tiết ID, ảnh, bằng chứng hash và giới
+hạn tại [MOBILE_PARITY_AUDIT.md](./MOBILE_PARITY_AUDIT.md), mục 06/12. Chưa kiểm nhận
+cọc bằng tiền thật, check-in/hoàn tiền thật, iOS thật hoặc mọi thể thức qua live.
+Các mục 03/11 trở về trước bên dưới là lịch sử; mô tả CLB đại diện cũ đã được thay.
 
 ## Thao tác tại bước VietQR giống web — 2026-11-03
 
@@ -322,7 +356,7 @@ cấu hình callback và trao đổi phiên phía backend hoạt động trên t
 | Chức năng web                                | Mobile | Route / ghi chú                                                                           |
 | -------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
 | Đăng nhập bằng tài khoản, RSA password       | Đã có  | `/login`                                                                                  |
-| Google SSO                                   | Đã có  | `/login`, dùng `expo-web-browser`                                                         |
+| Google SSO | Một phần | `/login`, mở trình duyệt/callback; native còn thiếu hợp đồng chuyển phiên từ backend. Xem `docs/google-login-native.md`; không coi mở callback là đăng nhập native hoàn chỉnh. |
 | Đăng ký                                      | Đã có  | `/register`                                                                               |
 | Xác thực OTP, gửi lại OTP                    | Đã có  | `/verify`                                                                                 |
 | Quên/đặt lại mật khẩu                        | Đã có  | `/forgot-password`                                                                        |
@@ -393,8 +427,8 @@ cấu hình callback và trao đổi phiên phía backend hoạt động trên t
 | Câu lạc bộ                                             | Đã có    | Giữ các luồng quản trị/scouting; thêm tab Album ảnh (upload clubs/gallery, xóa theo quyền), lịch sử trận/giải/phân trang/lọc giải và chia sẻ thành tích |
 | Scouting / tuyển thành viên CLB                        | Đã có    | `/player/club-scouting?clubId=...`; chỉ chủ/quản lý CLB hoạt động, lọc bán kính/trình độ/vị trí/ngày, shortlist/ghi chú, quan hệ thành viên, mời/thu hồi lời mời                                                                                                              |
 | Giải đấu                                               | Đã có    | Client tìm/lọc, giải đã tham gia, đăng ký cá nhân/đội, mời/thêm/bỏ thành viên, checkout phí, lịch và BXH; chủ sân tổ chức ở `/owner/tournaments`                                                                                                                              |
-| AI ghép trận                                           | Đã có    | Giữ AI/MANUAL/CLB đại diện và các luồng trận; thêm nguồn đồng đội từ CLB cùng môn đang hoạt động, phân trang thành viên, bỏ chính mình, giới hạn số đồng đội theo thể thức |
-| Bảng tin, đăng bài, thích bài                          | Đã có    | Giữ media/mentions/playerCall/bạn bè; thêm hashtag thịnh hành theo môn, lọc hashtag/gợi ý lúc soạn, chọn thể thức và CLB được quản lý trong bài tuyển người |
+| AI ghép trận | Đã có | `/player/matchmaking`: AI/MANUAL; mọi đội chọn đủ từng đồng đội từ CLB/bạn bè; partnerIds/teammateClubId; không còn CLB_SIDE. Đặt sân cho trận kiểm tra lại slot và mở bảng xác nhận trước POST. Live cầu lông đơn native ↔ Chrome deploy đạt 91%. |
+| Bảng tin, đăng bài, thích bài | Đã có | `/player/feed`: bài/media/mentions/tuyển người/hashtag; khách xem 10 bài công khai trang đầu và đăng nhập để tương tác. Nút Kiểm duyệt nội dung của tôi mở quyết định/khiếu nại cá nhân. |
 | Trợ lý GOAT AI                                         | Đã có    | Bong bóng logo nổi trong workspace Player, mở khung chat tại chỗ như web, nằm trên thanh tab; thu nhỏ giữ bản nháp/lịch sử, đóng xóa bản nháp; header/trạng thái/4 gợi ý nhanh, lỗi có nút thử lại; giữ conversationId, nguồn trích dẫn, thẻ dữ liệu/kế hoạch/buổi tập, link và phản hồi. `/player/assistant` vẫn hỗ trợ deep link |
 | Gợi ý sân và quyền riêng tư                            | Đã có    | Home: GPS/môn/bán kính, cảnh báo vị trí ước lượng khi sai số >1.500 m; tìm địa chỉ/ghim trên bản đồ native, nhớ lựa chọn trên thiết bị và thử lại tên vị trí một lần; fallback khi AI lỗi; Settings → Bảo mật: bật/tắt cá nhân hóa |
 | Trang chính sách/liên hệ/tiêu chuẩn sân                | Đã có    | `/player/policy`; form thật `/player/support` và `/support` công khai từ đăng nhập, 5 chủ đề, validation, điền sẵn tên/email, trạng thái đã gửi và gửi yêu cầu khác                                                                                                           |
@@ -516,7 +550,7 @@ cấu hình callback và trao đổi phiên phía backend hoạt động trên t
 
 ## Cách cập nhật lần sau
 
-1. Đọc file này và `git log --since=<ngày cập nhật>` trong ba frontend web.
+1. Đọc file này, kiểm tra working tree và so nội dung source/hash của ba FE với mốc đã lưu. Khi repository đổi Git, không dùng ngày hoặc chuỗi commit để kết luận chức năng mới/cũ.
 2. Kiểm tra route mới trong các file `*-routing.module.ts`.
 3. Kiểm tra endpoint mới/đổi trong `src/app/infrastructure/api` và `repositories`.
 4. Đối chiếu cả thay đổi ở mục `Đã có` với snapshot trước, bổ sung nhánh mới và cập nhật hợp đồng API; ghi rõ Mới/Cập nhật/Sửa lỗi cùng ngày và commit nguồn.

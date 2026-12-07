@@ -109,16 +109,14 @@ module.exports = async ({ http, requests, respond }) => {
       ...draft,
       sport: 'FOOTBALL',
       format: 'FOOTBALL_5',
-      representsClub: true,
-      clubId: 'club1',
-      allowedClubIds: ['club1'],
+      partners: ['p2', 'p3', 'p4', 'p5'].map((userId) => ({ userId, clubId: 'club1' })),
     },
     undefined,
     now,
   );
-  assert.equal(club.clubId, 'club1');
-  assert.equal(club.partnerIds, undefined);
-  assert.equal(club.teammateClubId, undefined);
+  assert.equal(club.clubId, undefined);
+  assert.deepEqual(club.partnerIds, ['p2', 'p3', 'p4', 'p5']);
+  assert.equal(club.teammateClubId, 'club1');
   assert.throws(
     () => buildMatchmakingRequest(user, { ...draft, format: 'BADMINTON_DOUBLES' }, undefined, now),
     /đồng đội/,
@@ -159,11 +157,17 @@ module.exports = async ({ http, requests, respond }) => {
     () =>
       buildMatchmakingRequest(
         user,
-        { ...draft, representsClub: true, clubId: 'other' },
+        {
+          ...draft,
+          sport: 'FOOTBALL',
+          format: 'FOOTBALL_5',
+          representsClub: true,
+          clubId: 'other',
+        },
         undefined,
         now,
       ),
-    /CLB/,
+    /đồng đội/,
   );
   assert.ok(matchmakingTimeError('2026-02-31', '18:00', '20:00', now));
   assert.ok(matchmakingTimeError('2026-10-29', '18:00', '20:00', now));

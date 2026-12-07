@@ -8,6 +8,7 @@ import {
   type MatchSession,
   type MatchStatus,
 } from '@/application';
+import { prepareMatchVenueCheckout } from '@/application/match-booking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Pressable, ScrollView, Text, View } from 'react-native';
@@ -491,7 +492,7 @@ function MatchPanel({
   onChange: (m: MatchSession) => void;
   onChat: (id: string) => void;
 }) {
-  const { community, social, bookings } = useApplication();
+  const { community, social, venues } = useApplication();
   const { user } = useSession();
   const { busy, run } = useAction();
   const [myScore, setMyScore] = useState('');
@@ -658,20 +659,10 @@ function MatchPanel({
           loading={busy}
           onPress={() =>
             void run(async () => {
-              const v = m.proposal?.venueOptions?.find(
-                (v) => v.venueCourtId === m.proposal?.venueCourtId,
-              );
-              if (!m.proposal?.venueCourtId) throw new Error('Chưa chọn sân.');
-              const b = await bookings.create({
-                venueCourtId: m.proposal.venueCourtId,
-                playDate: m.playDate,
-                startTime: v?.slotStart || m.startTime,
-                endTime: v?.slotEnd || m.endTime,
-                matchmakingSessionId: m.sessionId,
-              });
+              const params = await prepareMatchVenueCheckout(m, user!.userId, venues);
               router.push({
-                pathname: '/player/bookings/[id]',
-                params: { id: b.bookingId, matchmakingSessionId: m.sessionId },
+                pathname: '/player/venues/[id]',
+                params,
               });
             })
           }

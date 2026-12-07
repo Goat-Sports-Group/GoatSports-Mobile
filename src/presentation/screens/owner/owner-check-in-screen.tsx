@@ -6,6 +6,11 @@ import type { OwnerVenueOverview } from '@/application/owner/venue-owner-dashboa
 import type { OwnerTimeSlot } from '@/application/owner/owner-schedule';
 import type { OwnerCheckInResult, PaymentCollectionMode } from '@/application/owner/owner-check-in';
 import {
+  pendingRemainingPaymentIds,
+  remainingPaymentReceived,
+} from '@/application/owner/check-in-payment';
+import { BookingQr } from '../../components/booking-qr';
+import {
   Card,
   EmptyState,
   FormField,
@@ -23,7 +28,7 @@ export function OwnerCheckInScreen() {
 
   const router = useRouter();
   const params = useLocalSearchParams<{ bookingCode?: string }>();
-  const { owner } = useApplication();
+  const { owner, clientFeatures } = useApplication();
   const { run, busy } = useAction();
   const [permission, requestPermission] = useCameraPermissions();
   const [scan, setScan] = useState(false);
@@ -33,6 +38,58 @@ export function OwnerCheckInScreen() {
   const [qr, setQr] = useState('');
   const [result, setResult] = useState<OwnerCheckInResult | null>(null);
   const [mode, setMode] = useState<PaymentCollectionMode>('NONE');
+  const [checkout, setCheckout] = useState<{ paymentId: string; qr: string } | null>(null);
+  const confirming = useRef(false);
+  const confirmCheckIn = useCallback(
+    async (paymentMode: PaymentCollectionMode) => {
+      if (!result || confirming.current) return;
+      confirming.current = true;
+      try {
+        const booking = await owner.workspace.getBooking(result.booking.bookingId);
+        if (paymentMode === 'ONLINE' && !remainingPaymentReceived(booking))
+          throw new Error('payOS chưa xác nhận khoản còn lại. Vui lòng chờ thanh toán.');
+        if (paymentMode === 'CASH' && !remainingPaymentReceived(booking)) {
+          for (const id of pendingRemainingPaymentIds(booking, checkout?.paymentId))
+            await clientFeatures.cancelPayment(id);
+        }
+        setResult(
+          await owner.workspace.confirmCheckIn({
+            bookingId: booking.bookingId,
+            method: qr ? 'QR_CODE' : 'BOOKING_CODE',
+            paymentMode,
+            ...(qr ? { qrCode: qr } : { bookingCode: code.trim() }),
+          }),
+        );
+        setCheckout(null);
+      } finally {
+        confirming.current = false;
+      }
+    },
+    [clientFeatures, code, checkout?.paymentId, owner, qr, result],
+  );
+  useEffect(() => {
+    if (!checkout || !result || mode !== 'ONLINE') return;
+    let active = true,
+      polling = false;
+    const poll = async () => {
+      if (polling) return;
+      polling = true;
+      try {
+        const booking = await owner.workspace.getBooking(result.booking.bookingId);
+        if (active && remainingPaymentReceived(booking))
+          await run(() => confirmCheckIn('ONLINE'), 'Đã nhận tiền và check-in.');
+      } catch {
+        /* Keep the QR visible; the next poll retries transient errors. */
+      } finally {
+        polling = false;
+      }
+    };
+    const timer = setInterval(() => void poll(), 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [checkout, confirmCheckIn, mode, owner, result, run]);
   const [venues, setVenues] = useState<OwnerVenueOverview[]>([]);
   const [venueId, setVenueId] = useState('');
   const [courtId, setCourtId] = useState('');
@@ -50,6 +107,7 @@ export function OwnerCheckInScreen() {
   const lookup = (payload: { qrCode?: string; bookingCode?: string }) =>
     run(async () => {
       setResult(null);
+      setCheckout(null);
       const r = await owner.workspace.lookupCheckIn(payload);
       setResult(r);
       setMode(r.outstandingAmount > 0 ? 'CASH' : 'NONE');
@@ -143,6 +201,15 @@ export function OwnerCheckInScreen() {
               </Title>
               <StatusBadge label={result.booking.status} />
               <Copy>
+                {result.booking.customerName ||
+                  result.booking.walkInCustomerName ||
+                  'Khách đặt sân'}{' '}
+                ·{' '}
+                {result.booking.customerPhone ||
+                  result.booking.walkInCustomerPhone ||
+                  'Chưa có số điện thoại'}
+              </Copy>
+              <Copy>
                 {result.booking.playDate} · {result.booking.startTime}–{result.booking.endTime}
               </Copy>
               <Copy>Chưa thu: {formatCurrency(result.outstandingAmount)}</Copy>
@@ -156,6 +223,43 @@ export function OwnerCheckInScreen() {
                   { value: 'ONLINE', label: 'Online' },
                 ]}
               />
+              {mode === 'ONLINE' && result.outstandingAmount > 0 && !result.checkIn ? (
+                <>
+                  {checkout ? (
+                    <>
+                      <BookingQr
+                        value={checkout.qr}
+                        code={result.booking.bookingCode}
+                        showSaveAction={false}
+                      />
+                      <Copy>
+                        Đang chờ payOS xác nhận {formatCurrency(result.outstandingAmount)}. Khách sẽ
+                        được check-in khi nhận đủ tiền.
+                      </Copy>
+                    </>
+                  ) : (
+                    <PrimaryButton
+                      label="Tạo QR payOS khoản còn lại"
+                      disabled={busy}
+                      onPress={() =>
+                        void run(async () => {
+                          const payment = await owner.workspace.collectPayment(
+                            result.booking.bookingId,
+                            'PAYOS',
+                          );
+                          if (payment.status === 'SUCCEEDED') {
+                            await confirmCheckIn('ONLINE');
+                            return;
+                          }
+                          if (!payment.qrCodeContent)
+                            throw new Error('Dịch vụ thanh toán không trả mã QR payOS.');
+                          setCheckout({ paymentId: payment.paymentId, qr: payment.qrCodeContent });
+                        })
+                      }
+                    />
+                  )}
+                </>
+              ) : null}
               <PrimaryButton
                 label="Xác nhận check-in"
                 disabled={busy || result.checkInEligible === false || !!result.checkIn}
@@ -169,19 +273,7 @@ export function OwnerCheckInScreen() {
                       { text: 'Quay lại', style: 'cancel' },
                       {
                         text: 'Xác nhận',
-                        onPress: () =>
-                          void run(
-                            async () =>
-                              setResult(
-                                await owner.workspace.confirmCheckIn({
-                                  bookingId: result.booking.bookingId,
-                                  method: qr ? 'QR_CODE' : 'BOOKING_CODE',
-                                  paymentMode: mode,
-                                  ...(qr ? { qrCode: qr } : { bookingCode: code.trim() }),
-                                }),
-                              ),
-                            'Đã check-in.',
-                          ),
+                        onPress: () => void run(() => confirmCheckIn(mode), 'Đã check-in.'),
                       },
                     ],
                   )

@@ -2,7 +2,7 @@ import type { Notification, User } from '@/domain';
 import { canOpenPlatformRoute, isBackOfficeRole, workspaceHome } from './workspaces';
 
 export function isPublicPlayerRoute(path: string) {
-  return /^\/player\/(home|claim\/[^/]+|venues(?:\/[^/]+)?|clubs(?:\/[^/]+)?|tournaments(?:\/[^/]+)?|community|policy|support)$/.test(
+  return /^\/player\/(home|claim\/[^/]+|venues(?:\/[^/]+)?|clubs(?:\/[^/]+)?|tournaments(?:\/[^/]+)?|community|feed|policy|support)$/.test(
     path,
   );
 }
@@ -90,6 +90,9 @@ export function notificationDestination(
     if (routes[type]) return routes[type];
   }
   switch (ref) {
+    case 'CONTENT_REPORT':
+    case 'CONTENT_APPEAL':
+      return '/player/content-moderation';
     case 'REFUND':
       return '/player/banking';
     case 'VENUE':

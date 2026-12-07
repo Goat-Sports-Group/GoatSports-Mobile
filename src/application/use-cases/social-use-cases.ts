@@ -9,6 +9,12 @@ export class SocialUseCases {
     private readonly picker: MediaPicker,
     private readonly storage: StorageRepository,
   ) {}
+  appealDecision(actionId: string, reason: string) {
+    const text = reason.trim();
+    if (!actionId || text.length < 10 || text.length > 2000)
+      throw new ApplicationError('Lý do khiếu nại cần từ 10 đến 2.000 ký tự.');
+    return this.workspace.appealDecision(actionId, text);
+  }
   async attachImage(folder = 'social-posts', camera = false) {
     const asset = camera
       ? await this.picker.captureImage()

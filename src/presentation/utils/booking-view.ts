@@ -63,6 +63,17 @@ export function bookingMoneyLine(booking: Booking): {
   return { label: 'Tiền cọc', amount: booking.depositAmount, tone: 'neutral' };
 }
 
+export function bookingDepositLine(booking: Booking) {
+  if (booking.status === BookingStatus.PENDING_PAYMENT)
+    return { label: 'Tiền cọc cần thanh toán', amount: booking.depositAmount };
+  if (
+    [BookingStatus.CANCELLED, BookingStatus.EXPIRED].includes(booking.status) &&
+    !booking.depositPaymentId
+  )
+    return { label: 'Chưa thanh toán cọc', amount: 0 };
+  return { label: 'Đã cọc', amount: booking.depositAmount };
+}
+
 export function bookingDay(booking: Booking) {
   const [year, month, day] = booking.playDate.split('-').map(Number);
   return new Date(year, month - 1, day);

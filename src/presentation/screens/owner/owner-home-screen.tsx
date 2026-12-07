@@ -114,6 +114,13 @@ export function OwnerHomeScreen() {
               tone={v.suspendedAt ? 'danger' : v.active ? 'success' : 'warning'}
             />
             <Copy>{v.address}</Copy>
+            <PrimaryButton
+              label="Xem báo cáo cơ sở"
+              variant="secondary"
+              onPress={() =>
+                router.push({ pathname: '/owner/revenue', params: { venueId: v.venueId } })
+              }
+            />
             {v.suspensionReason ? <Copy>{v.suspensionReason}</Copy> : null}
             <PrimaryButton
               label="Cơ sở, sân con & lịch giá"

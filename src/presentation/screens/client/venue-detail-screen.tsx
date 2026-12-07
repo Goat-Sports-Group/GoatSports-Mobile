@@ -63,8 +63,10 @@ function VenueDetails({ venueId, onBack, onBooking }: Props) {
     courtId?: string;
     timeSlotId?: string;
     matchmakingSessionId?: string;
+    checkout?: string;
   }>();
   const [date, setDate] = useState(() => venueBookingDate(params.date));
+  const requestedCheckout = useRef(params.checkout === '1');
   const [courtId, setCourtId] = useState(params.courtId);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [tab, setTab] = useState<'overview' | 'layout' | 'reviews'>('overview');
@@ -125,6 +127,12 @@ function VenueDetails({ venueId, onBack, onBooking }: Props) {
     (slot) => slot.timeSlotId === selectedSlotId && venueSlotAvailable(slot, date, now),
   );
   const estimate = selected ? venueSlotEstimate(selected) : null;
+  useEffect(() => {
+    if (requestedCheckout.current && selected && venue && court && user) {
+      requestedCheckout.current = false;
+      setCheckoutSelection({ venue, court, slot: selected, date });
+    }
+  }, [selected, venue, court, user, date]);
   const returnTo = venueDetailReturnPath(
     venueId,
     date,

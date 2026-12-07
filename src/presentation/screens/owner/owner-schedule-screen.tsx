@@ -6,6 +6,7 @@ import type {
   OwnerTimeSlot,
   ScheduleDayOfWeek,
 } from '@/application/owner/owner-schedule';
+import type { OwnerBooking } from '@/application/owner/owner-booking';
 import {
   Card,
   EmptyState,
@@ -53,6 +54,63 @@ export function OwnerScheduleScreen() {
   const [base, setBase] = useState('100000');
   const [effectiveFrom, setEffectiveFrom] = useState(today());
   const [effectiveTo, setEffectiveTo] = useState(`${today().slice(0, 4)}-12-31`);
+  const [openedSlot, setOpenedSlot] = useState<OwnerTimeSlot | null>(null);
+  const [slotBooking, setSlotBooking] = useState<OwnerBooking | null>(null);
+  const [slotError, setSlotError] = useState('');
+  const [slotLoading, setSlotLoading] = useState(false);
+  const [tournamentName, setTournamentName] = useState('');
+  useEffect(() => {
+    if (!openedSlot) return;
+    let active = true;
+    const slot = openedSlot;
+    setSlotBooking(null);
+    setTournamentName('');
+    setSlotError('');
+    setSlotLoading(true);
+    void (async () => {
+      if (slot.tournamentId) {
+        const tournament = await owner.workspace.getTournament(slot.tournamentId);
+        if (active) setTournamentName(tournament.name);
+        return;
+      }
+      let page = 0,
+        pages = 1;
+      while (page < pages) {
+        const result = await owner.workspace.getBookings({
+          venueCourtId: slot.venueCourtId,
+          fromDate: slot.date,
+          toDate: slot.date,
+          page,
+          size: 100,
+        });
+        if (!active) return;
+        const booking = (result.result ?? []).find(
+          (item) =>
+            !['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(item.status) &&
+            item.startTime.slice(0, 5) < slot.endTime.slice(0, 5) &&
+            item.endTime.slice(0, 5) > slot.startTime.slice(0, 5),
+        );
+        if (booking) {
+          const detail = await owner.workspace.getBooking(booking.bookingId);
+          if (active) setSlotBooking(detail);
+          return;
+        }
+        pages = result.meta?.pages ?? 1;
+        page++;
+      }
+      if (active)
+        setSlotError('Chưa tìm thấy đơn gắn với khung giờ này. Tải lại lịch để cập nhật.');
+    })()
+      .catch(() => {
+        if (active) setSlotError('Không tải được thông tin lịch. Vui lòng thử lại.');
+      })
+      .finally(() => {
+        if (active) setSlotLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [openedSlot, owner]);
   const load = useCallback(async () => {
     const [r, s] = await Promise.all([
       owner.workspace.getPricingRules(courtId),
@@ -142,6 +200,13 @@ export function OwnerScheduleScreen() {
                     }
                   />
                 </>
+              ) : null}
+              {s.tournamentId || ['BOOKED', 'LOCKED'].includes(s.status) ? (
+                <PrimaryButton
+                  label="Xem chi tiết lịch"
+                  variant="secondary"
+                  onPress={() => setOpenedSlot(s)}
+                />
               ) : null}
             </Card>
           ))
@@ -277,6 +342,96 @@ export function OwnerScheduleScreen() {
             }, 'Đã lưu quy tắc giá.')
           }
         />
+      </ModalPanel>
+      <ModalPanel
+        visible={!!openedSlot}
+        title="Chi tiết lịch sân"
+        onClose={() => setOpenedSlot(null)}
+      >
+        {openedSlot ? (
+          <>
+            <Copy>
+              {openedSlot.date} · {openedSlot.startTime}–{openedSlot.endTime}
+            </Copy>
+            <StatusBadge label={openedSlot.tournamentId ? 'Giải đấu giữ sân' : openedSlot.status} />
+            {slotLoading ? <Copy>Đang tải chi tiết…</Copy> : null}
+            {slotError ? (
+              <>
+                <Copy>{slotError}</Copy>
+                <PrimaryButton
+                  label="Thử tải lại chi tiết"
+                  onPress={() => setOpenedSlot({ ...openedSlot })}
+                />
+              </>
+            ) : null}
+            {openedSlot.tournamentId ? (
+              <>
+                <Title>{tournamentName || 'Giải đấu'}</Title>
+                <PrimaryButton
+                  label="Mở lịch giải đấu"
+                  onPress={() => {
+                    const id = openedSlot.tournamentId!;
+                    setOpenedSlot(null);
+                    router.push({ pathname: '/owner/tournaments/[id]', params: { id } });
+                  }}
+                />
+              </>
+            ) : slotBooking ? (
+              <>
+                <Title>
+                  #{slotBooking.bookingCode} ·{' '}
+                  {slotBooking.customerName || slotBooking.walkInCustomerName || 'Khách đặt sân'}
+                </Title>
+                <Copy>
+                  {slotBooking.customerPhone ||
+                    slotBooking.walkInCustomerPhone ||
+                    'Chưa có số điện thoại'}
+                </Copy>
+                <Copy>
+                  {slotBooking.source === 'WALK_IN'
+                    ? 'Khách tại quầy'
+                    : slotBooking.source === 'DIRECT'
+                      ? 'Đặt trực tuyến'
+                      : 'AI ghép trận'}{' '}
+                  · {slotBooking.status}
+                </Copy>
+                <Copy>
+                  {slotBooking.depositAmount <= 0
+                    ? 'Không cần cọc'
+                    : slotBooking.depositPaymentId ||
+                        slotBooking.payments?.some(
+                          (p) => p.purpose === 'BOOKING_DEPOSIT' && p.status === 'SUCCEEDED',
+                        )
+                      ? 'Đã cọc'
+                      : 'Chưa cọc'}{' '}
+                  · Còn thu{' '}
+                  {formatCurrency(
+                    slotBooking.remainingPaymentId
+                      ? 0
+                      : Math.max(
+                          0,
+                          slotBooking.remainingAmount -
+                            (slotBooking.payments ?? [])
+                              .filter(
+                                (p) =>
+                                  p.purpose === 'BOOKING_REMAINING' && p.status === 'SUCCEEDED',
+                              )
+                              .reduce((sum, p) => sum + p.amount, 0),
+                        ),
+                  )}
+                </Copy>
+                <PrimaryButton
+                  label="Mở đơn đặt sân"
+                  onPress={() => {
+                    const id = slotBooking.bookingId;
+                    setOpenedSlot(null);
+                    router.push({ pathname: '/owner/bookings/[id]', params: { id } });
+                  }}
+                />
+              </>
+            ) : null}
+          </>
+        ) : null}
       </ModalPanel>
     </Screen>
   );

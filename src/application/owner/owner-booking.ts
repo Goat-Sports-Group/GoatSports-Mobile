@@ -92,6 +92,8 @@ export interface OwnerBooking {
   qrCode?: string;
   walkInCustomerName?: string;
   walkInCustomerPhone?: string;
+  customerName?: string;
+  customerPhone?: string;
   matchmakingSessionId?: string;
   holdExpiresAt?: string;
   createdAt: string;

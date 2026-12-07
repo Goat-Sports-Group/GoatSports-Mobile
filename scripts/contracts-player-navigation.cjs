@@ -70,7 +70,13 @@ module.exports = async () => {
     );
   }
 
-  for (const routeName of ['bookings', 'profile', 'notifications', 'settings', 'feed']) {
+  for (const routeName of [
+    'bookings',
+    'profile',
+    'notifications',
+    'settings',
+    'content-moderation',
+  ]) {
     renderRoute(routeName);
     assert.equal(privateMounts, 0, `Guest must not mount ${routeName}`);
     assert.equal(redirects.length, 0, 'Guest tab focus must not replace the native screen');
@@ -80,7 +86,15 @@ module.exports = async () => {
   assert.equal(privateMounts, 0);
   assert.equal(loginTargets[0], '/player/bookings/booking%2Fone?matchmakingSessionId=match+one');
 
-  for (const routeName of ['(tabs)', 'home', 'venues', 'venues/[id]', 'community', 'support']) {
+  for (const routeName of [
+    '(tabs)',
+    'home',
+    'venues',
+    'venues/[id]',
+    'community',
+    'feed',
+    'support',
+  ]) {
     assert.match(renderRoute(routeName, { id: 'venue-one' }), /private booking history/);
     assert.equal(redirects.length, 0, `Guest can browse ${routeName}`);
   }

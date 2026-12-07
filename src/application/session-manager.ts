@@ -73,7 +73,17 @@ export class SessionManager {
       let user: User;
       try {
         user = await this.auth.getCurrentUser();
-      } catch {
+      } catch (error) {
+        if (
+          error instanceof ApplicationError &&
+          [
+            'SESSION_REPLACED',
+            'ACCOUNT_BLOCKED',
+            'ACCOUNT_DELETION_PENDING',
+            'ACCOUNT_INACTIVE',
+          ].includes(error.code ?? '')
+        )
+          throw error;
         const refreshed = await this.auth.refresh();
         user = await this.auth.getCurrentUser().catch(() => refreshed);
       }

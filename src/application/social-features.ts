@@ -214,6 +214,10 @@ export interface PostDraft {
   }[];
 }
 export interface SocialRepository {
+  moderationDecisions(
+    page: number,
+  ): Promise<StreamPage<import('./content-moderation').ModerationDecision>>;
+  appealDecision(actionId: string, reason: string): Promise<void>;
   post(id: string): Promise<SocialPost>;
   authorStats(id: string): Promise<{ authorId: string; postCount: number }>;
   friendSuggestions(

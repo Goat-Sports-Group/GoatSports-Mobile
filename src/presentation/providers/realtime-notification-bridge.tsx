@@ -20,7 +20,9 @@ export function RealtimeNotificationBridge() {
           ? 'Tài khoản cần xác thực lại. Vui lòng đăng nhập để nhận OTP.'
           : logoutReason === 'SESSION_EXPIRED'
             ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-            : 'Tài khoản đã bị khóa. Đăng nhập lại để gửi khiếu nại.',
+            : logoutReason === 'SESSION_REPLACED'
+              ? 'Tài khoản vừa đăng nhập ở thiết bị hoặc trình duyệt khác. Đăng nhập lại để tiếp tục tại đây.'
+              : 'Tài khoản đã bị khóa. Đăng nhập lại để gửi khiếu nại.',
       'info',
     );
     router.replace('/player/home');
@@ -35,6 +37,12 @@ export function RealtimeNotificationBridge() {
       if (!replayed) showToast(`${notification.title}: ${notification.content}`, 'info');
     });
     const revoked = notifications.onSessionRevoked((reason) => {
+      if (reason === 'SESSION_REPLACED') {
+        // Tabs sharing the new browser cookie still have a valid session.
+        // The HTTP handler clears only the session rejected by the gateway.
+        void session.reload().catch(() => undefined);
+        return;
+      }
       notifications.disconnectRealtime();
       void session.logout(reason).catch(() => undefined);
     });

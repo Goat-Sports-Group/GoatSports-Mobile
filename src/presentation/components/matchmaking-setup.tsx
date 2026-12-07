@@ -36,7 +36,7 @@ import { formatDate, formatTime } from '../utils/formatters';
 import { fonts, useThemedStyles, type ThemeColors } from '../theme/theme';
 
 type Teammate = { userId: string; clubId?: string | null };
-type Source = 'FRIENDS' | 'CLUB_MEMBERS' | 'CLUB_SIDE' | 'CALL';
+type Source = 'FRIENDS' | 'CLUB_MEMBERS' | 'CALL';
 function Choice({
   label,
   helper,
@@ -103,7 +103,6 @@ export function MatchmakingSetup({
   const [mode, setMode] = useState<MatchSelectionMode>('AI');
   const [teamSource, setTeamSource] = useState<Source | null>(null);
   const [memberClubId, setMemberClubId] = useState('');
-  const [clubId, setClubId] = useState('');
   const [partners, setPartners] = useState<Teammate[]>([]);
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
@@ -154,24 +153,14 @@ export function MatchmakingSetup({
       m.club.active !== false &&
       !m.club.disbandedAt,
   );
-  const managed = size > 2 ? sportClubs.filter((m) => ['OWNER', 'ADMIN'].includes(m.role)) : [];
-  const source =
-    teamSource === 'CLUB_SIDE' && !managed.length
-      ? 'FRIENDS'
-      : (teamSource ?? (sportClubs.length ? 'CLUB_MEMBERS' : 'FRIENDS'));
+  const source = teamSource ?? (sportClubs.length ? 'CLUB_MEMBERS' : 'FRIENDS');
   const memberClub = sportClubs.some((m) => m.club.clubId === memberClubId)
     ? memberClubId
     : (sportClubs[0]?.club.clubId ?? '');
-  const representedClub = managed.some((m) => m.club.clubId === clubId)
-    ? clubId
-    : (managed[0]?.club.clubId ?? '');
-  const representsClub = size > 2 && source === 'CLUB_SIDE';
   const teamError =
-    size <= 1 || (representsClub ? !!representedClub : partners.length === size - 1)
+    size <= 1 || partners.length === size - 1
       ? ''
-      : representsClub
-        ? 'Hãy chọn CLB mà bạn đại diện thi đấu.'
-        : `Cần thêm ${Math.max(0, size - 1 - partners.length)} đồng đội. Chưa đủ người thì đăng tìm người chơi ở Cộng đồng.`;
+      : `Cần thêm ${Math.max(0, size - 1 - partners.length)} đồng đội. Chưa đủ người thì đăng tìm người chơi ở Cộng đồng.`;
   const timeError = matchmakingTimeError(date, start, end);
   const conflict = matchScheduleConflict(matches, date, start, end);
   const stepError = (key: MatchSetupStep) =>
@@ -181,9 +170,7 @@ export function MatchmakingSetup({
     key === 'SPORT'
       ? `${sportName} · ${selectedFormat.label}`
       : key === 'TEAM'
-        ? representsClub
-          ? managed.find((m) => m.club.clubId === representedClub)?.club.name
-          : `${partners.length + 1}/${size} người`
+        ? `${partners.length + 1}/${size} người`
         : key === 'TIME'
           ? `${formatDate(date)} · ${start}–${end}`
           : `${matchmakingSkills.find((s) => s.value === skill)?.label} · ELO ${elo}`;
@@ -194,7 +181,6 @@ export function MatchmakingSetup({
     setPartners([]);
     setTeamSource(null);
     setMemberClubId('');
-    setClubId('');
     setSkill(next.skill);
     setElo(next.elo);
     setRadius(String(next.radius));
@@ -274,9 +260,6 @@ export function MatchmakingSetup({
           location: point,
           mode,
           partners,
-          representsClub,
-          clubId: representedClub,
-          allowedClubIds: managed.map((m) => m.club.clubId),
         },
         profile,
       );
@@ -372,7 +355,6 @@ export function MatchmakingSetup({
                 onPress={() => {
                   setFormat(f.value);
                   setPartners((p) => p.slice(0, f.size - 1));
-                  if (f.size <= 2 && source === 'CLUB_SIDE') setTeamSource(null);
                   setError('');
                 }}
               />
@@ -399,111 +381,97 @@ export function MatchmakingSetup({
               options={[
                 { value: 'CLUB_MEMBERS', label: 'Thành viên CLB' },
                 { value: 'FRIENDS', label: 'Bạn bè' },
-                ...(managed.length ? [{ value: 'CLUB_SIDE' as const, label: 'Đại diện CLB' }] : []),
                 { value: 'CALL', label: 'Đăng tìm người' },
               ]}
             />
           </RemoteState>
-          {representsClub ? (
-            <>
-              <SegmentedControl
-                value={representedClub}
-                onChange={setClubId}
-                options={managed.map((m) => ({ value: m.club.clubId, label: m.club.name }))}
+          <>
+            <View style={styles.team}>
+              <Avatar name={user?.fullName || user?.username || 'Bạn'} size={34} />
+              <Text style={styles.label}>{user?.fullName || user?.username} · Người dẫn đội</Text>
+            </View>
+            {partners.map((p) => (
+              <PrimaryButton
+                key={p.userId}
+                label={`${people[p.userId]?.name ?? 'Đồng đội'} · Bỏ chọn`}
+                variant="secondary"
+                onPress={() => setPartners((v) => v.filter((x) => x.userId !== p.userId))}
               />
-              <Copy>
-                Ghép CLB đấu CLB. Chủ hoặc quản lý xác nhận, đặt sân và nhập tỷ số thay cả đội.
-              </Copy>
-            </>
-          ) : (
-            <>
-              <View style={styles.team}>
-                <Avatar name={user?.fullName || user?.username || 'Bạn'} size={34} />
-                <Text style={styles.label}>{user?.fullName || user?.username} · Người dẫn đội</Text>
-              </View>
-              {partners.map((p) => (
-                <PrimaryButton
-                  key={p.userId}
-                  label={`${people[p.userId]?.name ?? 'Đồng đội'} · Bỏ chọn`}
-                  variant="secondary"
-                  onPress={() => setPartners((v) => v.filter((x) => x.userId !== p.userId))}
-                />
-              ))}
-              <Copy>
-                Đội của bạn: {partners.length + 1}/{size} người
-              </Copy>
-              {source === 'CLUB_MEMBERS' ? (
-                sportClubs.length ? (
-                  <>
-                    <SegmentedControl
-                      value={memberClub}
-                      onChange={(id) => {
-                        setMemberClubId(id);
-                        setPartners((v) => v.filter((p) => !p.clubId || p.clubId === id));
-                      }}
-                      options={sportClubs.map((m) => ({
-                        value: m.club.clubId,
-                        label: m.club.name,
-                      }))}
-                    />
-                    <ClubTeammates
-                      key={memberClub}
-                      clubId={memberClub}
-                      selected={partners.map((p) => p.userId)}
-                      limit={size - 1}
-                      onChange={choosePartners}
-                    />
-                  </>
-                ) : (
-                  <Copy>Bạn chưa tham gia CLB cùng môn. Chọn Bạn bè hoặc đăng tìm người.</Copy>
-                )
-              ) : null}
-              {source === 'FRIENDS' ? (
-                <RemoteState remote={friends}>
-                  <FormField label="Tìm bạn bè" value={query} onChangeText={setQuery} />
-                  {friends.data
-                    ?.filter((p) => fold(p.name).includes(fold(query)))
-                    .map((p) => (
-                      <PrimaryButton
-                        key={p.id}
-                        label={`${partners.some((x) => x.userId === p.id) ? '✓ ' : ''}${p.name}`}
-                        variant="secondary"
-                        disabled={
-                          !partners.some((x) => x.userId === p.id) && partners.length >= size - 1
-                        }
-                        onPress={() =>
-                          choosePartners(
-                            partners.some((x) => x.userId === p.id)
-                              ? partners.filter((x) => x.userId !== p.id).map((x) => x.userId)
-                              : [...partners.map((x) => x.userId), p.id],
-                          )
-                        }
-                      />
-                    ))}
-                  {!friends.data?.length ? (
-                    <Copy>Bạn chưa có bạn bè trên GOAT Sports. Hãy thử Đăng tìm người.</Copy>
-                  ) : null}
-                </RemoteState>
-              ) : null}
-              {source === 'CALL' ? (
+            ))}
+            <Copy>
+              Đội của bạn: {partners.length + 1}/{size} người
+            </Copy>
+            {source === 'CLUB_MEMBERS' ? (
+              sportClubs.length ? (
                 <>
-                  <Copy>
-                    Thiếu người? Đăng bài tuyển người chơi cùng môn và hình thức. Người quan tâm sẽ
-                    nhắn tin; kết bạn xong thì quay lại chọn đồng đội.
-                  </Copy>
-                  <PrimaryButton
-                    label="Đăng tìm người chơi"
-                    onPress={() =>
-                      router.push({
-                        pathname: '/player/feed',
-                        params: { compose: 'find-players', sportType: sport, format },
-                      })
-                    }
+                  <SegmentedControl
+                    value={memberClub}
+                    onChange={(id) => {
+                      setMemberClubId(id);
+                      setPartners((v) => v.filter((p) => !p.clubId || p.clubId === id));
+                    }}
+                    options={sportClubs.map((m) => ({
+                      value: m.club.clubId,
+                      label: m.club.name,
+                    }))}
+                  />
+                  <ClubTeammates
+                    key={memberClub}
+                    clubId={memberClub}
+                    selected={partners.map((p) => p.userId)}
+                    limit={size - 1}
+                    onChange={choosePartners}
                   />
                 </>
-              ) : null}
-            </>
-          )}
+              ) : (
+                <Copy>Bạn chưa tham gia CLB cùng môn. Chọn Bạn bè hoặc đăng tìm người.</Copy>
+              )
+            ) : null}
+            {source === 'FRIENDS' ? (
+              <RemoteState remote={friends}>
+                <FormField label="Tìm bạn bè" value={query} onChangeText={setQuery} />
+                {friends.data
+                  ?.filter((p) => fold(p.name).includes(fold(query)))
+                  .map((p) => (
+                    <PrimaryButton
+                      key={p.id}
+                      label={`${partners.some((x) => x.userId === p.id) ? '✓ ' : ''}${p.name}`}
+                      variant="secondary"
+                      disabled={
+                        !partners.some((x) => x.userId === p.id) && partners.length >= size - 1
+                      }
+                      onPress={() =>
+                        choosePartners(
+                          partners.some((x) => x.userId === p.id)
+                            ? partners.filter((x) => x.userId !== p.id).map((x) => x.userId)
+                            : [...partners.map((x) => x.userId), p.id],
+                        )
+                      }
+                    />
+                  ))}
+                {!friends.data?.length ? (
+                  <Copy>Bạn chưa có bạn bè trên GOAT Sports. Hãy thử Đăng tìm người.</Copy>
+                ) : null}
+              </RemoteState>
+            ) : null}
+            {source === 'CALL' ? (
+              <>
+                <Copy>
+                  Thiếu người? Đăng bài tuyển người chơi cùng môn và hình thức. Người quan tâm sẽ
+                  nhắn tin; kết bạn xong thì quay lại chọn đồng đội.
+                </Copy>
+                <PrimaryButton
+                  label="Đăng tìm người chơi"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/player/feed',
+                      params: { compose: 'find-players', sportType: sport, format },
+                    })
+                  }
+                />
+              </>
+            ) : null}
+          </>
         </>
       ) : null}
       {step === 'TIME' ? (
@@ -655,20 +623,14 @@ export function MatchCriteriaCard({ model }: { model: MatchModel | null }) {
   return (
     <Card style={styles.card}>
       <Text style={styles.eyebrow}>
-        {model?.mode === 'LEARNED' ? 'MÔ HÌNH HỌC MÁY' : 'TRỌNG SỐ MẶC ĐỊNH'}
+        {model?.mode === 'LEARNED' ? 'GHÉP TRẬN THÔNG MINH' : 'TRỌNG SỐ MẶC ĐỊNH'}
       </Text>
       <Title>AI chọn đối thủ thế nào?</Title>
       <Copy>
         {model?.mode === 'LEARNED'
-          ? `Mô hình học từ ${model.trainedSamples ?? model.samples} kèo đã có kết quả để xếp hạng đối thủ phù hợp.`
+          ? 'AI học từ những trận người chơi GOAT Sports đã hoàn tất để gợi ý kèo phù hợp và giúp hai bên chơi vui với nhau.'
           : 'Mỗi ứng viên được chấm trên bảy tiêu chí, cộng theo trọng số dưới đây.'}
       </Copy>
-      {model?.mode === 'LEARNED' && model.auc != null ? (
-        <Copy>
-          Độ chính xác (AUC) {model.auc.toFixed(2)}
-          {model.version ? ` · Bản ${model.version}` : ''}
-        </Copy>
-      ) : null}
       {criteria.map((c) => (
         <View key={c.key} style={{ gap: 5 }}>
           <View style={styles.heading}>

@@ -71,6 +71,13 @@ async function main() {
   await require('./contracts-player-navigation.cjs')();
   await require('./contracts-device-position.cjs')();
   const http = new HttpClient();
+  await require('./contracts-sync-2026-12-06.cjs')({
+    http,
+    requests,
+    respond: (value) => {
+      response = value;
+    },
+  });
   await require('./contracts-sync-2026-10-16.cjs')({
     http,
     requests,

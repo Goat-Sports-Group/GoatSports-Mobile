@@ -26,6 +26,7 @@ import { fonts, useThemedStyles, type ThemeColors, useTheme } from '../../theme/
 import { formatCurrency, formatDate, formatDateTime, formatTime } from '../../utils/formatters';
 import {
   bookingLabels,
+  bookingDepositLine,
   bookingTone,
   bookingTicketNote,
   cancellationLabels,
@@ -201,7 +202,8 @@ export function BookingDetailScreen({
     };
   }, [booking?.venueId, venues]);
   useEffect(() => {
-    if (booking?.cancellation?.status !== 'REFUND_PROCESSING') return;
+    const pendingPayment = booking?.status === BookingStatus.PENDING_PAYMENT;
+    if (!pendingPayment && booking?.cancellation?.status !== 'REFUND_PROCESSING') return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
@@ -211,17 +213,17 @@ export function BookingDetailScreen({
           if (active) applyBooking(next);
         }
       } catch {
-        /* Keep the last known refund while reconnecting. */
+        /* Keep the last server state while reconnecting. */
       } finally {
-        if (active) timer = setTimeout(poll, 5000);
+        if (active) timer = setTimeout(poll, pendingPayment ? 2000 : 5000);
       }
     };
-    timer = setTimeout(poll, 5000);
+    timer = setTimeout(poll, pendingPayment ? 2000 : 5000);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [booking?.cancellation?.status, bookingId, bookings, applyBooking]);
+  }, [booking?.status, booking?.cancellation?.status, bookingId, bookings, applyBooking]);
 
   const canCancel =
     booking &&
@@ -400,12 +402,10 @@ export function BookingDetailScreen({
           <Text style={styles.moneyValue}>{formatCurrency(booking.totalPrice)}</Text>
         </View>
         <View style={styles.moneyRow}>
-          <Text style={styles.moneyLabel}>
-            {booking.status === BookingStatus.PENDING_PAYMENT
-              ? 'Tiền cọc cần thanh toán'
-              : 'Đã cọc'}
+          <Text style={styles.moneyLabel}>{bookingDepositLine(booking).label}</Text>
+          <Text style={styles.moneyValue}>
+            {formatCurrency(bookingDepositLine(booking).amount)}
           </Text>
-          <Text style={styles.moneyValue}>{formatCurrency(booking.depositAmount)}</Text>
         </View>
         <View style={styles.moneyRow}>
           <Text style={styles.moneyLabel}>Trả tại sân</Text>

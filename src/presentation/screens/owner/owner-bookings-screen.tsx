@@ -35,12 +35,13 @@ export function OwnerBookingsScreen() {
   const featureStyles = useFeatureStyles();
 
   const router = useRouter();
+  const params = useLocalSearchParams<{ query?: string; venueId?: string }>();
   const { owner } = useApplication();
   const { run, busy } = useAction();
   const [venues, setVenues] = useState<OwnerVenueOverview[]>([]);
-  const [venueId, setVenueId] = useState('');
+  const [venueId, setVenueId] = useState(params.venueId ?? '');
   const [status, setStatus] = useState('');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(params.query ?? '');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [items, setItems] = useState<OwnerBooking[]>([]);
@@ -208,7 +209,8 @@ export function OwnerBookingDetailScreen() {
               {item.playDate} · {item.startTime}–{item.endTime}
             </Copy>
             <Copy>
-              {item.walkInCustomerName} {item.walkInCustomerPhone}
+              {item.customerName || item.walkInCustomerName || 'Khách đặt sân'}{' '}
+              {item.customerPhone || item.walkInCustomerPhone}
             </Copy>
             <Copy>
               Tổng {formatCurrency(item.totalPrice)} · Còn lại{' '}

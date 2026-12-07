@@ -132,9 +132,6 @@ export interface MatchmakingSetupDraft {
   location: { latitude: number; longitude: number };
   mode: MatchSelectionMode;
   partners: { userId: string; clubId?: string | null }[];
-  representsClub: boolean;
-  clubId?: string;
-  allowedClubIds: string[];
 }
 export function buildMatchmakingRequest(
   user: Pick<User, 'userId' | 'fullName' | 'username' | 'email' | 'avatarUrl'>,
@@ -166,17 +163,14 @@ export function buildMatchmakingRequest(
   )
     throw new ApplicationError('Kiểm tra tiêu chí ghép trận.');
   const partners = draft.partners;
-  if (draft.representsClub) {
-    if (format.size <= 2 || !draft.clubId || !draft.allowedClubIds.includes(draft.clubId))
-      throw new ApplicationError('Chọn CLB cùng môn mà bạn có quyền đại diện.');
-  } else if (
+  if (
     partners.length !== format.size - 1 ||
     new Set(partners.map((p) => p.userId)).size !== partners.length ||
     partners.some((p) => !p.userId || p.userId === user.userId)
   )
     throw new ApplicationError(`Chọn đúng ${format.size - 1} đồng đội đi cùng.`);
   const teammateClubs = [...new Set(partners.map((p) => p.clubId).filter(Boolean))];
-  if (!draft.representsClub && teammateClubs.length > 1)
+  if (teammateClubs.length > 1)
     throw new ApplicationError('Chọn đồng đội từ cùng một CLB hoặc từ bạn bè.');
   return {
     playerName: user.fullName || user.username || user.email,
@@ -198,10 +192,8 @@ export function buildMatchmakingRequest(
     matchCount: profile?.matchCount ?? 0,
     winRate: profile?.winRate ?? 0,
     selectionMode: draft.mode,
-    partnerIds:
-      !draft.representsClub && partners.length ? partners.map((p) => p.userId) : undefined,
-    teammateClubId: draft.representsClub ? undefined : (teammateClubs[0] ?? undefined),
-    clubId: draft.representsClub ? draft.clubId : undefined,
+    partnerIds: partners.length ? partners.map((p) => p.userId) : undefined,
+    teammateClubId: teammateClubs[0] ?? undefined,
   };
 }
 export type MatchmakingRequest = ReturnType<typeof buildMatchmakingRequest>;

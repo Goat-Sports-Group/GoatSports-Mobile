@@ -48,6 +48,17 @@ interface ApiPage<T> {
 }
 export class HttpSocialRepository implements SocialRepository {
   constructor(private readonly http: HttpClient) {}
+  moderationDecisions(page: number) {
+    return this.page<import('@/application/content-moderation').ModerationDecision>(
+      `${SOCIAL}/reports/decisions/me`,
+      page + 1,
+      {},
+      10,
+    );
+  }
+  async appealDecision(actionId: string, reason: string) {
+    await this.http.post(`${SOCIAL}/reports/appeals`, { actionId, reason });
+  }
   post(id: string) {
     return this.http.get<SocialPost>(`${SOCIAL}/posts/${encodeURIComponent(id)}`);
   }

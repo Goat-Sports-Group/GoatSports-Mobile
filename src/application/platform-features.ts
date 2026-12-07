@@ -95,4 +95,29 @@ export interface ModerationTarget {
   attachmentCount: number;
   postId: string | null;
   createdAt: string | null;
+  attachments?: { storageKey: string; type: 'IMAGE' | 'FILE'; fileName: string | null }[];
+  sport?: string | null;
+  highlight?: {
+    kind: 'MATCH' | 'TOURNAMENT';
+    title: string | null;
+    headline: string | null;
+    subtitle: string | null;
+    result: string | null;
+    sides: { name: string; score: number | null; winner: boolean }[] | null;
+    stats: { label: string; value: string }[] | null;
+    clubName: string | null;
+  } | null;
+  playerCall?: {
+    sport: string | null;
+    playFormat: string | null;
+    playDate: string;
+    startTime: string;
+    endTime: string | null;
+    location: string | null;
+    slots: number;
+    skillNote: string | null;
+    clubName: string | null;
+    filled: boolean;
+  } | null;
+  shared?: ModerationTarget | null;
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Share, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import type { SocialPost, SocialComment, PostDraft } from '@/application';
-import { getErrorMessage, socialPostSource } from '@/application';
+import { getErrorMessage, playerReturnPath, socialPostSource } from '@/application';
 import { FeedPostCard, FeedPostBody } from '../../components/feed-post-card';
 import { useFeedAuthors } from '../../components/use-feed-authors';
 import { PostMedia } from '../../components/post-media';
@@ -64,6 +64,21 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
     format?: string;
   }>();
   const author = typeof params.author === 'string' ? params.author : '';
+  const login = () =>
+    router.push({
+      pathname: '/login',
+      params: {
+        redirect: playerReturnPath('/player/feed', {
+          ...params,
+          post: post?.postId ?? params.post,
+        }),
+      },
+    });
+  const requireSession = () => {
+    if (user) return true;
+    login();
+    return false;
+  };
   const authorStats = useRemote(
     useCallback(
       () => (author ? social.workspace.authorStats(author) : Promise.resolve(null)),
@@ -120,7 +135,7 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
   const [commentMentions, setCommentMentions] = useState<PostDraft['mentions']>([]);
   const [playerCall, setPlayerCall] = useState<PostDraft['playerCall']>(null);
   useEffect(() => {
-    if (params.compose !== 'find-players') return;
+    if (!user || params.compose !== 'find-players') return;
     let active = true;
     const sport =
       sportOptions.find((item) => item.value === params.sportType)?.value ?? 'BADMINTON';
@@ -161,7 +176,16 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
     return () => {
       active = false;
     };
-  }, [params.compose, params.venue, params.sportType, params.format, externalVenues, venues, run]);
+  }, [
+    params.compose,
+    params.venue,
+    params.sportType,
+    params.format,
+    externalVenues,
+    venues,
+    run,
+    user,
+  ]);
   const [post, setPost] = useState<SocialPost | null>(null);
   const [comments, setComments] = useState<SocialComment[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -210,12 +234,13 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
   const sportsError = sport === 'mine' && !!profiles.error;
   const load = useCallback(
     async (target = 0, append = false) => {
+      if (!user && append) return;
       const request = ++feedVersion.current;
       retryFeed.current = { target, append };
       setFeedLoading(true);
       setFeedError('');
       try {
-        if (sport === 'mine' && !profileSports) {
+        if (user && sport === 'mine' && !profileSports) {
           setItems([]);
           setPage(0);
           setPages(0);
@@ -224,15 +249,16 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
         const r = await social.workspace.feed(
           target,
           {
-            followingOnly: !author && tab === 'friends',
-            withFriends: !author && tab === 'friends',
-            playerCallsOnly: !author && tab === 'calls',
+            followingOnly: !!user && !author && tab === 'friends',
+            withFriends: !!user && !author && tab === 'friends',
+            playerCallsOnly: !!user && !author && tab === 'calls',
             sport: sport && sport !== 'mine' ? sport : undefined,
             sports: profileSports || undefined,
             tag: tag || undefined,
             authorId: author || undefined,
           },
-          !author && tab === 'saved',
+          !!user && !author && tab === 'saved',
+          user ? 20 : 10,
         );
         if (request !== feedVersion.current) return;
         setItems((v) =>
@@ -248,7 +274,7 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
         if (request === feedVersion.current) setFeedLoading(false);
       }
     },
-    [social, sport, tab, tag, author, profileSports],
+    [social, sport, tab, tag, author, profileSports, user],
   );
   useEffect(() => {
     setItems([]);
@@ -413,10 +439,15 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
       onAuthor={showAuthor}
       onOpen={open}
       onTag={pickTag}
-      onMenu={setMenuPost}
-      onLike={(p) => void run(async () => update(await community.toggleLike(p)))}
+      onMenu={(p) => {
+        if (requireSession()) setMenuPost(p);
+      }}
+      onLike={(p) => {
+        if (requireSession()) void run(async () => update(await community.toggleLike(p)));
+      }}
       onSave={(p) =>
         void run(async () => {
+          if (!requireSession()) return;
           const saved = await social.workspace.bookmark(p.postId, !p.savedByCurrentUser);
           update(saved);
           if (!author && tab === 'saved' && !saved.savedByCurrentUser)
@@ -424,13 +455,14 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
         })
       }
       onShare={(p) => {
+        if (!requireSession()) return;
         setShare(p);
         setCaption('');
         setShareVisibility('PUBLIC');
       }}
       onMessage={(p) =>
         void run(async () => {
-          if (!user) return;
+          if (!requireSession() || !user) return;
           const room = await community.createDirectRoom(user.userId, p.authorId);
           setPost(null);
           router.push({ pathname: '/player/chat/[id]', params: { id: room.roomId } });
@@ -468,6 +500,13 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
           </Pressable>
         }
       />
+      {user ? (
+        <PrimaryButton
+          label="Kiểm duyệt nội dung của tôi"
+          variant="secondary"
+          onPress={() => router.push('/player/content-moderation')}
+        />
+      ) : null}
       <SegmentedControl
         value={tab}
         onChange={(value) => {
@@ -476,9 +515,13 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
         }}
         options={[
           { value: 'all', label: 'Khám phá' },
-          { value: 'saved', label: 'Đã lưu' },
-          { value: 'friends', label: 'Bạn bè' },
-          { value: 'calls', label: 'Tìm người chơi' },
+          ...(user
+            ? [
+                { value: 'saved', label: 'Đã lưu' },
+                { value: 'friends', label: 'Bạn bè' },
+                { value: 'calls', label: 'Tìm người chơi' },
+              ]
+            : []),
         ]}
       />
       <SegmentedControl
@@ -486,36 +529,49 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
         onChange={setSport}
         options={[
           { value: '', label: 'Tất cả môn' },
-          { value: 'mine', label: 'Môn của tôi' },
+          ...(user ? [{ value: 'mine', label: 'Môn của tôi' }] : []),
           ...sportOptions,
         ]}
       />
-      <Card style={featureStyles.card}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Avatar
-            name={user?.fullName || user?.username || 'GOAT'}
-            uri={people[user?.userId ?? '']?.avatar}
-            size={38}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Viết bài"
-            onPress={() => startComposer()}
-            style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text style={featureStyles.muted}>Bạn vừa chơi trận nào?</Text>
-          </Pressable>
-        </View>
-        <View style={featureStyles.row}>
-          <PrimaryButton label="Tìm người chơi" icon="users" onPress={() => startComposer(true)} />
-          <PrimaryButton
-            label="Bài viết"
-            icon="edit"
-            variant="secondary"
-            onPress={() => startComposer()}
-          />
-        </View>
-      </Card>
+      {user ? (
+        <Card style={featureStyles.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Avatar
+              name={user?.fullName || user?.username || 'GOAT'}
+              uri={people[user?.userId ?? '']?.avatar}
+              size={38}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Viết bài"
+              onPress={() => startComposer()}
+              style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text style={featureStyles.muted}>Bạn vừa chơi trận nào?</Text>
+            </Pressable>
+          </View>
+          <View style={featureStyles.row}>
+            <PrimaryButton
+              label="Tìm người chơi"
+              icon="users"
+              onPress={() => startComposer(true)}
+            />
+            <PrimaryButton
+              label="Bài viết"
+              icon="edit"
+              variant="secondary"
+              onPress={() => startComposer()}
+            />
+          </View>
+        </Card>
+      ) : (
+        <Card>
+          <Copy>
+            Bạn vẫn xem và tìm được bài công khai. Đăng nhập để tương tác và xem thêm bài viết.
+          </Copy>
+          <PrimaryButton label="Đăng nhập để tham gia cộng đồng" onPress={login} />
+        </Card>
+      )}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -528,24 +584,28 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
           variant="ghost"
           onPress={() => setFiltersOpen(true)}
         />
-        <PrimaryButton
-          label="Kèo của tôi"
-          variant="ghost"
-          onPress={() => {
-            setCallsOpen(true);
-            void myCalls.reload();
-          }}
-        />
-        <PrimaryButton
-          label="Bạn bè và gợi ý"
-          variant="ghost"
-          onPress={() => router.push('/player/friends')}
-        />
-        <PrimaryButton
-          label="Bài viết của tôi"
-          variant="ghost"
-          onPress={() => user && showAuthor(user.userId)}
-        />
+        {user ? (
+          <>
+            <PrimaryButton
+              label="Kèo của tôi"
+              variant="ghost"
+              onPress={() => {
+                setCallsOpen(true);
+                void myCalls.reload();
+              }}
+            />
+            <PrimaryButton
+              label="Bạn bè và gợi ý"
+              variant="ghost"
+              onPress={() => router.push('/player/friends')}
+            />
+            <PrimaryButton
+              label="Bài viết của tôi"
+              variant="ghost"
+              onPress={() => user && showAuthor(user.userId)}
+            />
+          </>
+        ) : null}
       </ScrollView>
       {author ? (
         <Card style={featureStyles.card}>
@@ -601,7 +661,7 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
           }
         />
       ) : null}
-      {!feedLoading && !feedError && page + 1 < pages ? (
+      {user && !feedLoading && !feedError && page + 1 < pages ? (
         <PrimaryButton
           label="Xem thêm bài"
           variant="secondary"
@@ -942,6 +1002,7 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
                   label="Trả lời"
                   variant="ghost"
                   onPress={() => {
+                    if (!requireSession()) return;
                     setReply(c);
                     setCommentEditing(null);
                     setCommentMentions([]);
@@ -963,6 +1024,7 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
                     label="Báo cáo bình luận"
                     variant="ghost"
                     onPress={() => {
+                      if (!requireSession()) return;
                       setPost(null);
                       setReport({ type: 'COMMENT', id: c.commentId });
                       setReason('');
@@ -1013,6 +1075,7 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
               disabled={!comment.trim()}
               onPress={() =>
                 void run(async () => {
+                  if (!requireSession()) return;
                   if (commentEditing) {
                     const c = await social.workspace.updateComment(
                       commentEditing.commentId,

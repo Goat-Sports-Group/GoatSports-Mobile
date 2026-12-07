@@ -188,6 +188,10 @@ export function AdminBookingsScreen() {
               {selected.venueName} · {selected.courtName}
             </Copy>
             <Copy>
+              {selected.customerName || 'Khách đặt sân'} ·{' '}
+              {selected.customerPhone || 'Chưa có số điện thoại'}
+            </Copy>
+            <Copy>
               {formatDate(selected.playDate)} · {formatTime(selected.startTime)}–
               {formatTime(selected.endTime)}
             </Copy>

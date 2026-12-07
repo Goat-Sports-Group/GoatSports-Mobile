@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import type {
   OwnerRevenueReport,
   OwnerCustomerMetricsReport,
 } from '@/application/owner/owner-revenue';
 import type { OwnerTournamentRevenue } from '@/application/owner/owner-tournament';
 import type { OwnerVenueOverview } from '@/application/owner/venue-owner-dashboard';
+import { validVenueDate } from '@/application';
 import {
   Card,
   FormField,
@@ -24,12 +25,20 @@ export function OwnerRevenueScreen() {
   const featureStyles = useFeatureStyles();
 
   const router = useRouter();
+  const params = useLocalSearchParams<{ venueId?: string; fromDate?: string; toDate?: string }>();
   const { owner } = useApplication();
   const { run, busy } = useAction();
   const [venues, setVenues] = useState<OwnerVenueOverview[]>([]);
-  const [venueId, setVenueId] = useState('');
-  const [from, setFrom] = useState(`${today().slice(0, 7)}-01`);
-  const [to, setTo] = useState(today());
+  const validDate = (value?: string) => !!value && validVenueDate(value);
+  const initialFrom = validDate(params.fromDate) ? params.fromDate! : `${today().slice(0, 7)}-01`;
+  const initialTo = validDate(params.fromDate)
+    ? validDate(params.toDate) && params.toDate! >= initialFrom
+      ? params.toDate!
+      : initialFrom
+    : today();
+  const [venueId, setVenueId] = useState(params.venueId ?? '');
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
   const [report, setReport] = useState<OwnerRevenueReport | null>(null);
   const [metrics, setMetrics] = useState<OwnerCustomerMetricsReport | null>(null);
   const [tournaments, setTournaments] = useState<OwnerTournamentRevenue | null>(null);
