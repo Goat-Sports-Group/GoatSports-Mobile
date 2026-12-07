@@ -14,8 +14,9 @@ export function AssistantWidget() {
   }, [path]);
   const hasTabs = /^\/player\/(home|venues|community|bookings|profile|notifications)$/.test(path);
   const hasBookingFooter = /^\/player\/venues\/[^/]+$/.test(path);
+  const hasChatComposer = /^\/player\/chat\/[^/]+$/.test(path);
   const bottom = insets.bottom + (hasTabs ? 80 : 16);
-  const visible = path !== '/player/assistant' && !hasBookingFooter;
+  const visible = path !== '/player/assistant' && !hasBookingFooter && !hasChatComposer;
   const collapse = () => {
     Keyboard.dismiss();
     setOpen(false);

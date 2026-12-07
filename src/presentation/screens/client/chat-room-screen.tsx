@@ -265,7 +265,7 @@ export function LiveChatRoomScreen() {
             : 'Trao đổi với chủ sân'
           : room?.type === 'SUPPORT'
             ? 'Hỗ trợ GOAT Sports'
-            : room?.type === 'GROUP'
+            : room?.type === 'GROUP' || room?.type === 'CLUB'
               ? `${room.participants?.filter((p) => !p.leftAt).length ?? 0} thành viên`
               : 'Tin nhắn';
   const closeMenu = () => {

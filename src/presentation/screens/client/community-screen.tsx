@@ -5,23 +5,23 @@ import { fonts, useThemedStyles, type ThemeColors, useTheme } from '../../theme/
 
 const features: { key: string; title: string; description: string; icon: AppIconName }[] = [
   {
+    key: 'clubs',
+    title: 'Câu lạc bộ',
+    description: 'CLB của tôi, lời mời và lịch hoạt động',
+    icon: 'shield',
+  },
+  {
     key: 'friends',
     title: 'Kết nối bạn bè',
     description: 'Tìm người chơi, gửi và duyệt lời mời',
     icon: 'community',
   },
-  {
-    key: 'matchmaking',
-    title: 'Ghép trận AI',
-    description: 'Tìm đối thủ phù hợp theo trình độ và vị trí',
-    icon: 'sports',
-  },
   { key: 'chat', title: 'Tin nhắn', description: 'Trò chuyện với bạn bè và nhóm', icon: 'chat' },
   {
-    key: 'clubs',
-    title: 'Câu lạc bộ',
-    description: 'Tìm, tham gia và quản lý cộng đồng',
-    icon: 'shield',
+    key: 'feed',
+    title: 'Bảng tin',
+    description: 'Chia sẻ bài viết, tìm người chơi cùng',
+    icon: 'feed',
   },
   {
     key: 'tournaments',
@@ -30,10 +30,10 @@ const features: { key: string; title: string; description: string; icon: AppIcon
     icon: 'trophy',
   },
   {
-    key: 'feed',
-    title: 'Bảng tin',
-    description: 'Đăng bài và tương tác với cộng đồng',
-    icon: 'feed',
+    key: 'matchmaking',
+    title: 'Ghép trận AI',
+    description: 'Tìm đối thủ theo trình độ và vị trí',
+    icon: 'sports',
   },
 ];
 
@@ -46,7 +46,13 @@ export function CommunityScreen({ onFeature }: { onFeature: (key: string) => voi
       <PageHeader title="Cộng đồng" subtitle="Kết nối, thi đấu và chia sẻ cùng GOAT Sports" />
       <View style={styles.grid}>
         {features.map((feature) => (
-          <Pressable key={feature.key} onPress={() => onFeature(feature.key)} style={styles.cell}>
+          <Pressable
+            key={feature.key}
+            accessibilityRole="button"
+            accessibilityLabel={feature.title}
+            onPress={() => onFeature(feature.key)}
+            style={styles.cell}
+          >
             <Card style={styles.card}>
               <View style={styles.icon}>
                 <AppIcon name={feature.icon} color={colors.primary} size={27} />

@@ -120,7 +120,7 @@ export function AuthScaffold({
                     <Text style={styles.brandName}>GOAT</Text>
                     <Text style={styles.brandAccent}>SPORTS</Text>
                   </View>
-                  <Text style={styles.brandTag}>ADMIN MOBILE</Text>
+                  <Text style={styles.brandTag}>CỘNG ĐỒNG THỂ THAO</Text>
                 </View>
               </View>
               <View style={styles.card}>

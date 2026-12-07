@@ -26,6 +26,13 @@ import { useAction } from '../../components/feature-ui';
 import { useApplication, useSession } from '../../providers/application-provider';
 import { useToast } from '../../providers/toast-provider';
 import { fonts, useTheme, useThemedStyles, type ThemeColors } from '../../theme/theme';
+import {
+  CommunityAction,
+  CommunityActions,
+  CommunityNavigation,
+  CommunityTabs,
+} from '../../components/community-navigation';
+import { ModalPanel } from '../../components/modal-panel';
 
 function roomTime(value?: string) {
   if (!value) return '';
@@ -59,6 +66,7 @@ export function ChatListScreen({
   const [more, setMore] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('ALL');
+  const [moreFilters, setMoreFilters] = useState(false);
   const { run, busy } = useAction();
   const roomName = (room: ChatRoom) =>
     room.name ||
@@ -122,7 +130,9 @@ export function ChatListScreen({
           ? room.unreadCount > 0
           : filter === 'AWAITING'
             ? room.awaitingReply
-            : room.type === filter)),
+            : filter === 'GROUP'
+              ? room.type === 'GROUP' || room.type === 'CLUB'
+              : room.type === filter)),
   );
   const open = (room: ChatRoom) =>
     void run(async () => {
@@ -159,6 +169,7 @@ export function ChatListScreen({
             )
           }
         />
+        {mode === 'player' ? <CommunityNavigation active="chat" /> : null}
         <View style={styles.search}>
           <AppIcon name="search" color={colors.textMuted} size={21} />
           <TextInput
@@ -174,32 +185,69 @@ export function ChatListScreen({
             <ChatIconButton label="Xóa tìm kiếm" icon="close" onPress={() => setQuery('')} />
           ) : null}
         </View>
-        <SegmentedControl
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'ALL', label: 'Tất cả' },
-            { value: 'UNREAD', label: 'Chưa đọc' },
-            ...(mode === 'admin'
-              ? [{ value: 'AWAITING', label: 'Chờ trả lời' }]
-              : mode === 'player'
-                ? [
-                    { value: 'DIRECT', label: 'Bạn bè' },
-                    { value: 'GROUP', label: 'Nhóm' },
-                    { value: 'BUSINESS', label: 'Sân & dịch vụ' },
-                    { value: 'SUPPORT', label: 'Hỗ trợ' },
-                  ]
+        {mode === 'player' ? (
+          <>
+            <CommunityTabs
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: 'ALL', label: 'Tất cả' },
+                {
+                  value: 'UNREAD',
+                  label: 'Chưa đọc',
+                  count: rooms.filter((r) => r.unreadCount > 0).length,
+                },
+                { value: 'GROUP', label: 'Nhóm & CLB' },
+              ]}
+            />
+            <CommunityActions>
+              <CommunityAction
+                label="Nhắn bạn bè"
+                icon="chat"
+                primary
+                onPress={() => router.navigate('/player/friends')}
+              />
+              <CommunityAction
+                label="Bộ lọc khác"
+                icon="filter"
+                onPress={() => setMoreFilters(true)}
+              />
+            </CommunityActions>
+            {['DIRECT', 'BUSINESS', 'SUPPORT'].includes(filter) ? (
+              <Text style={styles.meta}>
+                Đang xem:{' '}
+                {filter === 'DIRECT'
+                  ? 'Tin nhắn cá nhân'
+                  : filter === 'BUSINESS'
+                    ? 'Sân & dịch vụ'
+                    : 'Hỗ trợ'}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <SegmentedControl
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'ALL', label: 'Tất cả' },
+              { value: 'UNREAD', label: 'Chưa đọc' },
+              ...(mode === 'admin'
+                ? [{ value: 'AWAITING', label: 'Chờ trả lời' }]
                 : [
                     { value: 'BUSINESS', label: 'Khách hàng' },
                     { value: 'SUPPORT', label: 'Hỗ trợ' },
                   ]),
-          ]}
-        />
+            ]}
+          />
+        )}
       </View>
       <FlatList
         data={loading ? [] : visible}
         keyExtractor={(room) => room.roomId}
-        contentContainerStyle={[styles.list, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: Math.max(insets.bottom, mode === 'player' ? 104 : 16) },
+        ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         refreshControl={
@@ -245,7 +293,11 @@ export function ChatListScreen({
                   : room.subjectType === 'BOOKING'
                     ? 'Vé đặt sân'
                     : 'Sân'
-                : '';
+                : room.type === 'CLUB'
+                  ? 'Câu lạc bộ'
+                  : room.type === 'GROUP'
+                    ? 'Nhóm'
+                    : '';
           return (
             <Pressable
               accessibilityRole="button"
@@ -272,7 +324,7 @@ export function ChatListScreen({
                   <Text style={styles.context} numberOfLines={1}>
                     {[label, mode === 'admin' && room.awaitingReply ? 'Chờ trả lời' : '']
                       .filter(Boolean)
-                      .join(' ? ')}
+                      .join(' · ')}
                   </Text>
                 ) : null}
                 <View style={styles.roomBottom}>
@@ -338,6 +390,27 @@ export function ChatListScreen({
           ) : null
         }
       />
+      <ModalPanel
+        visible={moreFilters}
+        title="Lọc cuộc trò chuyện"
+        onClose={() => setMoreFilters(false)}
+      >
+        {[
+          { value: 'DIRECT', label: 'Tin nhắn cá nhân' },
+          { value: 'BUSINESS', label: 'Sân & dịch vụ' },
+          { value: 'SUPPORT', label: 'Hỗ trợ' },
+        ].map((item) => (
+          <PrimaryButton
+            key={item.value}
+            label={item.label}
+            variant="secondary"
+            onPress={() => {
+              setFilter(item.value);
+              setMoreFilters(false);
+            }}
+          />
+        ))}
+      </ModalPanel>
     </Screen>
   );
 }

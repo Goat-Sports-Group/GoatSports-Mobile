@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Share, Pressable, ScrollView, Text, View } from 'react-native';
+import { Share, Pressable, Text, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import type { SocialPost, SocialComment, PostDraft } from '@/application';
 import { getErrorMessage, playerReturnPath, socialPostSource } from '@/application';
@@ -34,6 +34,12 @@ import { useApplication, useSession } from '../../providers/application-provider
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ConfirmAction, RemoteState, useRemote } from '../../components/remote-data';
 import { formatDate, formatTime, relativeTime } from '../../utils/formatters';
+import {
+  CommunityAction,
+  CommunityActions,
+  CommunityNavigation,
+  CommunityTabs,
+} from '../../components/community-navigation';
 function orderedComments(items: SocialComment[]) {
   const result: SocialComment[] = [];
   const visited = new Set<string>();
@@ -119,6 +125,7 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
   const [tagDraft, setTagDraft] = useState(params.tag || '');
   const [tag, setTag] = useState(params.tag || '');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [feedToolsOpen, setFeedToolsOpen] = useState(false);
   const [callsOpen, setCallsOpen] = useState(false);
   const [menuPost, setMenuPost] = useState<SocialPost | null>(null);
   const [feedLoading, setFeedLoading] = useState(true);
@@ -478,9 +485,9 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
     />
   );
   return (
-    <Screen contentStyle={{ gap: 12 }}>
+    <Screen contentStyle={{ gap: 12, paddingBottom: 104 }}>
       <PageHeader
-        title="Cộng đồng"
+        title="Bảng tin"
         onBack={onBack}
         action={
           <Pressable
@@ -500,14 +507,8 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
           </Pressable>
         }
       />
-      {user ? (
-        <PrimaryButton
-          label="Kiểm duyệt nội dung của tôi"
-          variant="secondary"
-          onPress={() => router.push('/player/content-moderation')}
-        />
-      ) : null}
-      <SegmentedControl
+      <CommunityNavigation active="feed" />
+      <CommunityTabs
         value={tab}
         onChange={(value) => {
           setTab(value);
@@ -517,20 +518,10 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
           { value: 'all', label: 'Khám phá' },
           ...(user
             ? [
-                { value: 'saved', label: 'Đã lưu' },
                 { value: 'friends', label: 'Bạn bè' },
                 { value: 'calls', label: 'Tìm người chơi' },
               ]
             : []),
-        ]}
-      />
-      <SegmentedControl
-        value={sport}
-        onChange={setSport}
-        options={[
-          { value: '', label: 'Tất cả môn' },
-          ...(user ? [{ value: 'mine', label: 'Môn của tôi' }] : []),
-          ...sportOptions,
         ]}
       />
       {user ? (
@@ -550,19 +541,14 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
               <Text style={featureStyles.muted}>Bạn vừa chơi trận nào?</Text>
             </Pressable>
           </View>
-          <View style={featureStyles.row}>
-            <PrimaryButton
+          <CommunityActions>
+            <CommunityAction
               label="Tìm người chơi"
               icon="users"
               onPress={() => startComposer(true)}
             />
-            <PrimaryButton
-              label="Bài viết"
-              icon="edit"
-              variant="secondary"
-              onPress={() => startComposer()}
-            />
-          </View>
+            <CommunityAction label="Viết bài" icon="edit" primary onPress={() => startComposer()} />
+          </CommunityActions>
         </Card>
       ) : (
         <Card>
@@ -572,41 +558,66 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
           <PrimaryButton label="Đăng nhập để tham gia cộng đồng" onPress={login} />
         </Card>
       )}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0 }}
-        contentContainerStyle={{ flexDirection: 'row', gap: 8 }}
-      >
-        <PrimaryButton
-          label="Bộ lọc"
+      <CommunityActions>
+        <CommunityAction
+          label={sport || tag ? 'Bộ lọc đang bật' : 'Bộ lọc'}
           icon="filter"
-          variant="ghost"
           onPress={() => setFiltersOpen(true)}
         />
         {user ? (
-          <>
-            <PrimaryButton
-              label="Kèo của tôi"
-              variant="ghost"
-              onPress={() => {
-                setCallsOpen(true);
-                void myCalls.reload();
-              }}
-            />
-            <PrimaryButton
-              label="Bạn bè và gợi ý"
-              variant="ghost"
-              onPress={() => router.push('/player/friends')}
-            />
-            <PrimaryButton
-              label="Bài viết của tôi"
-              variant="ghost"
-              onPress={() => user && showAuthor(user.userId)}
-            />
-          </>
+          <CommunityAction
+            label="Cá nhân & đã lưu"
+            icon="more"
+            onPress={() => setFeedToolsOpen(true)}
+          />
         ) : null}
-      </ScrollView>
+      </CommunityActions>
+      <ModalPanel
+        visible={feedToolsOpen}
+        title="Bảng tin của bạn"
+        onClose={() => setFeedToolsOpen(false)}
+      >
+        <PrimaryButton
+          label="Bài viết của tôi"
+          variant="secondary"
+          onPress={() => {
+            setFeedToolsOpen(false);
+            if (user) showAuthor(user.userId);
+          }}
+        />
+        <PrimaryButton
+          label="Bài viết đã lưu"
+          variant="secondary"
+          onPress={() => {
+            setFeedToolsOpen(false);
+            setTab('saved');
+            router.setParams({ author: '', post: '' });
+          }}
+        />
+        <PrimaryButton
+          label="Kèo của tôi"
+          variant="secondary"
+          onPress={() => {
+            setFeedToolsOpen(false);
+            setCallsOpen(true);
+            void myCalls.reload();
+          }}
+        />
+        <PrimaryButton
+          label="Trạng thái nội dung của tôi"
+          variant="secondary"
+          onPress={() => {
+            setFeedToolsOpen(false);
+            router.push('/player/content-moderation');
+          }}
+        />
+      </ModalPanel>
+      {tab === 'saved' ? (
+        <CommunityActions>
+          <Title>Bài viết đã lưu</Title>
+          <CommunityAction label="Về bảng tin" icon="back" onPress={() => setTab('all')} />
+        </CommunityActions>
+      ) : null}
       {author ? (
         <Card style={featureStyles.card}>
           <Title>
@@ -673,6 +684,16 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
         title="Bộ lọc bảng tin"
         onClose={() => setFiltersOpen(false)}
       >
+        <Title>Môn thể thao</Title>
+        <CommunityTabs
+          value={sport}
+          onChange={setSport}
+          options={[
+            { value: '', label: 'Tất cả môn' },
+            ...(user ? [{ value: 'mine', label: 'Môn của tôi' }] : []),
+            ...sportOptions,
+          ]}
+        />
         <FeedTags
           sport={sport === 'mine' ? '' : sport}
           sports={sport === 'mine' ? profiles.data?.map((p) => p.sportType) : undefined}
@@ -690,10 +711,11 @@ export function FeedScreen({ onBack }: { onBack: () => void }) {
           }}
         />
         <PrimaryButton
-          label="Xóa lọc chủ đề"
+          label="Xóa tất cả bộ lọc"
           variant="ghost"
           onPress={() => {
             pickTag('');
+            setSport('');
             setFiltersOpen(false);
           }}
         />

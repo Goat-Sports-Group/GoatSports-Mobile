@@ -1,6 +1,6 @@
 import type { ClubDraft } from '@/application';
 import { FormField, SegmentedControl, PrimaryButton } from '../../components/ui';
-import { sportOptions, useAction } from '../../components/feature-ui';
+import { sportOptions, useAction, Title } from '../../components/feature-ui';
 import { ProvinceField } from '../../components/province-field';
 import { Image } from 'react-native';
 import { useApplication } from '../../providers/application-provider';
@@ -48,6 +48,7 @@ export function ClubForm({
         onChangeText={(description) => onChange({ ...draft, description })}
         multiline
       />
+      <Title>Môn thể thao</Title>
       <SegmentedControl
         value={draft.sportType}
         options={sportOptions}
@@ -68,6 +69,7 @@ export function ClubForm({
         value={draft.tags.join(', ')}
         onChangeText={(text) => onChange({ ...draft, tags: text.split(',').map((t) => t.trim()) })}
       />
+      <Title>Quyền riêng tư</Title>
       <SegmentedControl
         value={draft.privacy}
         onChange={(privacy) => onChange({ ...draft, privacy })}
@@ -76,6 +78,7 @@ export function ClubForm({
           { value: 'PRIVATE', label: 'Riêng tư' },
         ]}
       />
+      <Title>Cách tham gia CLB</Title>
       <SegmentedControl
         value={draft.approvalMode}
         onChange={(approvalMode) => onChange({ ...draft, approvalMode })}

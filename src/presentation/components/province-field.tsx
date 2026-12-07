@@ -16,7 +16,7 @@ export function ProvinceField({
   return (
     <>
       <PrimaryButton
-        label={`Tỉnh/thành: ${provinces.find((p) => p.code === value)?.name || value || 'Tất cả'}`}
+        label={`Tỉnh/thành: ${provinces.find((p) => p.code === value)?.name || value || (optional ? 'Tất cả' : 'Chọn tỉnh/thành')}`}
         variant="secondary"
         onPress={() => {
           setQuery('');

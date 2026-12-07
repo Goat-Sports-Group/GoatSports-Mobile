@@ -1,17 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
-import type { Club, ClubDraft } from '@/application';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+import type { Club, ClubDraft, ClubMembership } from '@/application';
 import provinces from '@/application/vietnam-provinces.json';
 import {
   Card,
+  Avatar,
   EmptyState,
   FormField,
   PageHeader,
   PrimaryButton,
   Screen,
   SegmentedControl,
+  StatusBadge,
 } from '../../components/ui';
-import { Copy, Title, sportOptions, useAction } from '../../components/feature-ui';
+import {
+  Copy,
+  Title,
+  sportOptions,
+  useAction,
+  useFeatureStyles,
+} from '../../components/feature-ui';
+import {
+  CommunityAction,
+  CommunityActions,
+  CommunityNavigation,
+  CommunityTabs,
+} from '../../components/community-navigation';
+import { AppIcon } from '../../components/app-icon';
+import { useTheme } from '../../theme/theme';
 import { Pager, RemoteState, useRemote } from '../../components/remote-data';
 import { ModalPanel } from '../../components/modal-panel';
 import { ProvinceField } from '../../components/province-field';
@@ -40,11 +57,17 @@ export function ClubBrowserScreen({
 }) {
   const { social, clientFeatures } = useApplication();
   const { user } = useSession();
+  const { colors } = useTheme();
+  const styles = useFeatureStyles();
   const { tab: initialTab } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState(
-    user && ['mine', 'invitations', 'requests', 'activities'].includes(initialTab || '')
+    ['mine', 'featured', 'explore', 'invitations', 'requests', 'activities'].includes(
+      initialTab || '',
+    )
       ? initialTab!
-      : 'featured',
+      : user
+        ? 'mine'
+        : 'featured',
   );
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
@@ -74,6 +97,7 @@ export function ClubBrowserScreen({
       let items: Club[] = [];
       let total = 0;
       let reasons: Record<string, string> = {};
+      let memberships: ClubMembership[] = [];
       const activities =
         tab === 'activities' && user ? await social.workspace.upcomingClubActivities(page) : null;
       const invites = tab === 'invitations' && user ? await social.workspace.clubInvitations() : [];
@@ -133,45 +157,78 @@ export function ClubBrowserScreen({
         items = all.slice(page * 20, page * 20 + 20);
         total = all.length;
       } else if (tab === 'mine' && user) {
-        items = (await social.workspace.myClubs()).map((m) => m.club);
+        memberships = (await social.workspace.myClubs()).filter(
+          (m) => m.status === 'ACTIVE' && !m.club.disbandedAt,
+        );
+        items = memberships.map((m) => m.club);
         total = items.length;
       }
-      return { items, total, reasons, activities, invites, requests };
+      return { items, total, reasons, activities, invites, requests, memberships };
     }, [social, tab, page, search, sport, city, sort, profiles.data, user]),
   );
+  const reloadClubs = remote.reload;
+  useFocusEffect(
+    useCallback(() => {
+      clubCache.current.clear();
+      void reloadClubs();
+    }, [reloadClubs]),
+  );
+  const headings: Record<string, string> = {
+    mine: 'CLB của tôi',
+    featured: 'Nổi bật dành cho bạn',
+    explore: 'Khám phá câu lạc bộ',
+    invitations: 'Lời mời tham gia',
+    requests: 'Yêu cầu đang chờ duyệt',
+    activities: 'Lịch hoạt động của tôi',
+  };
   return (
-    <Screen>
+    <Screen contentStyle={{ paddingBottom: 104 }}>
       <PageHeader title="Câu lạc bộ" onBack={onBack} />
-      {user ? (
-        <PrimaryButton
-          label="Tạo câu lạc bộ"
-          onPress={() => {
-            setDraft(empty);
-            setVisible(true);
-          }}
-        />
-      ) : (
+      <CommunityNavigation active="clubs" />
+      {!user ? (
         <SignInPrompt message="Khám phá CLB công khai. Đăng nhập để tham gia hoặc tạo CLB." />
-      )}
-      <SegmentedControl
+      ) : null}
+      <CommunityTabs
         value={tab}
         onChange={(value) => {
           setTab(value);
           setPage(0);
         }}
         options={[
+          ...(user ? [{ value: 'mine', label: 'CLB của tôi' }] : []),
           { value: 'featured', label: 'Nổi bật' },
           { value: 'explore', label: 'Khám phá' },
           ...(user
             ? [
-                { value: 'mine', label: 'CLB của tôi' },
-                { value: 'requests', label: 'Chờ duyệt' },
-                { value: 'activities', label: 'Lịch sinh hoạt' },
                 { value: 'invitations', label: 'Lời mời' },
+                { value: 'requests', label: 'Chờ duyệt' },
+                { value: 'activities', label: 'Lịch hoạt động' },
               ]
             : []),
         ]}
       />
+      <CommunityActions>
+        {user ? (
+          <CommunityAction
+            label="Tạo CLB"
+            icon="add"
+            primary
+            onPress={() => {
+              setDraft(empty);
+              setVisible(true);
+            }}
+          />
+        ) : null}
+        <CommunityAction
+          label="Làm mới"
+          icon="refresh"
+          disabled={remote.loading}
+          onPress={() => {
+            clubCache.current.clear();
+            void remote.reload();
+          }}
+        />
+      </CommunityActions>
       {tab === 'featured' || tab === 'explore' ? (
         <>
           {tab === 'explore' ? (
@@ -215,15 +272,17 @@ export function ClubBrowserScreen({
           ) : null}
         </>
       ) : null}
-      <PrimaryButton
-        label="Tải lại CLB"
-        variant="secondary"
-        disabled={remote.loading}
-        onPress={() => {
-          clubCache.current.clear();
-          void remote.reload();
-        }}
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Title>{headings[tab]}</Title>
+        </View>
+        {tab === 'mine' && remote.data ? (
+          <StatusBadge label={`${remote.data.total} CLB`} tone="success" />
+        ) : null}
+      </View>
+      {tab === 'mine' ? (
+        <Text style={styles.muted}>Các câu lạc bộ bạn đang tham gia hoặc quản lý.</Text>
+      ) : null}
       <RemoteState remote={remote}>
         {tab === 'activities' ? (
           <>
@@ -301,22 +360,76 @@ export function ClubBrowserScreen({
           <>
             {remote.data?.items.length ? (
               remote.data.items.map((c) => (
-                <Card key={c.clubId}>
-                  <Title>{c.name}</Title>
-                  <Copy>
-                    {c.sportType} · {c.memberCount} thành viên · {winRatePercent(c.winRate)}% thắng
-                  </Copy>
-                  <Copy>{c.description}</Copy>
-                  <Copy>{remote.data?.reasons[c.clubId] || c.location || c.city}</Copy>
-                  <PrimaryButton
-                    label="Xem CLB"
-                    variant="secondary"
-                    onPress={() => onClub(c.clubId)}
-                  />
-                </Card>
+                <Pressable
+                  key={c.clubId}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Xem CLB ${c.name}`}
+                  onPress={() => onClub(c.clubId)}
+                >
+                  <Card style={{ gap: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <Avatar name={c.name} uri={c.logoUrl} size={50} />
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Title>{c.name}</Title>
+                        <Text style={styles.muted}>
+                          {sportOptions.find((s) => s.value === c.sportType)?.label ?? c.sportType}{' '}
+                          · {c.location || c.city || 'Chưa cập nhật địa điểm'}
+                        </Text>
+                      </View>
+                      <AppIcon name="chevronRight" size={20} color={colors.primary} />
+                    </View>
+                    {tab === 'mine' ? (
+                      <StatusBadge
+                        tone="success"
+                        label={
+                          c.ownerId === user?.userId
+                            ? 'Chủ CLB'
+                            : remote.data?.memberships.find((m) => m.club.clubId === c.clubId)
+                                  ?.role === 'ADMIN'
+                              ? 'Quản trị viên'
+                              : 'Thành viên'
+                        }
+                      />
+                    ) : null}
+                    <Copy>
+                      {c.memberCount} thành viên · {winRatePercent(c.winRate)}% thắng
+                    </Copy>
+                    {c.description ? (
+                      <Text numberOfLines={2} style={styles.text}>
+                        {c.description}
+                      </Text>
+                    ) : null}
+                    {remote.data?.reasons[c.clubId] ? (
+                      <Text style={styles.muted}>{remote.data.reasons[c.clubId]}</Text>
+                    ) : null}
+                    <Text style={[styles.muted, { color: colors.primary }]}>
+                      {tab === 'mine' ? 'Mở không gian CLB' : 'Xem câu lạc bộ'} →
+                    </Text>
+                  </Card>
+                </Pressable>
               ))
             ) : (
-              <EmptyState title="Chưa có CLB phù hợp" />
+              <>
+                <EmptyState
+                  title={
+                    tab === 'mine' ? 'Bạn chưa tham gia câu lạc bộ nào' : 'Chưa có CLB phù hợp'
+                  }
+                  description={
+                    tab === 'mine'
+                      ? 'Khám phá CLB cùng môn hoặc tạo cộng đồng của riêng bạn.'
+                      : 'Thử đổi môn thể thao hoặc khu vực.'
+                  }
+                />
+                {tab === 'mine' ? (
+                  <PrimaryButton
+                    label="Khám phá CLB"
+                    onPress={() => {
+                      setTab('explore');
+                      setPage(0);
+                    }}
+                  />
+                ) : null}
+              </>
             )}
             {tab !== 'mine' ? (
               <Pager
@@ -343,7 +456,7 @@ export function ClubBrowserScreen({
         <PrimaryButton
           label="Tạo CLB"
           loading={busy}
-          disabled={!draft.name.trim()}
+          disabled={!draft.name.trim() || !draft.city}
           onPress={() =>
             void run(async () => {
               const club = await social.workspace.createClub({

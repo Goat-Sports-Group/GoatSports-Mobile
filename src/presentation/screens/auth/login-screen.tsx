@@ -130,7 +130,7 @@ export function LoginScreen({
   };
 
   return (
-    <AuthScaffold title="Đăng nhập" subtitle="Quản lý hệ thống GOAT Sports mọi lúc, mọi nơi">
+    <AuthScaffold title="Đăng nhập" subtitle="Đặt sân, tìm đồng đội và kết nối cùng GOAT Sports">
       <PrimaryButton
         label="Đăng nhập với Google"
         onPress={loginWithGoogle}

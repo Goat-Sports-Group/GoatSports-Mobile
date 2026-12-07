@@ -28,6 +28,7 @@ import { Avatar, Card, FormField, PrimaryButton, SegmentedControl, StatusBadge }
 import { Copy, Title, sportOptions } from './feature-ui';
 import { RemoteState, useRemote } from './remote-data';
 import { ClubTeammates } from './club-teammates';
+import { TeammateGrid } from './teammate-grid';
 import { HomeLocationPicker, type HomeLocation } from './home-location-picker';
 import { MatchScheduleFields } from './match-schedule-fields';
 import { useFeedAuthors } from './use-feed-authors';
@@ -430,25 +431,12 @@ export function MatchmakingSetup({
             {source === 'FRIENDS' ? (
               <RemoteState remote={friends}>
                 <FormField label="Tìm bạn bè" value={query} onChangeText={setQuery} />
-                {friends.data
-                  ?.filter((p) => fold(p.name).includes(fold(query)))
-                  .map((p) => (
-                    <PrimaryButton
-                      key={p.id}
-                      label={`${partners.some((x) => x.userId === p.id) ? '✓ ' : ''}${p.name}`}
-                      variant="secondary"
-                      disabled={
-                        !partners.some((x) => x.userId === p.id) && partners.length >= size - 1
-                      }
-                      onPress={() =>
-                        choosePartners(
-                          partners.some((x) => x.userId === p.id)
-                            ? partners.filter((x) => x.userId !== p.id).map((x) => x.userId)
-                            : [...partners.map((x) => x.userId), p.id],
-                        )
-                      }
-                    />
-                  ))}
+                <TeammateGrid
+                  people={(friends.data ?? []).filter((p) => fold(p.name).includes(fold(query)))}
+                  selected={partners.map((p) => p.userId)}
+                  limit={size - 1}
+                  onChange={choosePartners}
+                />
                 {!friends.data?.length ? (
                   <Copy>Bạn chưa có bạn bè trên GOAT Sports. Hãy thử Đăng tìm người.</Copy>
                 ) : null}

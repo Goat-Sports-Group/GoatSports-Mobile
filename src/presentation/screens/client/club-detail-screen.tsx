@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Image } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { Club, ClubDraft, ClubMember, ClubActivity, PlayerSummary } from '@/application';
 import {
   Card,
+  Avatar,
   EmptyState,
   FormField,
   LoadingState,
@@ -14,12 +15,25 @@ import {
   StatusBadge,
 } from '../../components/ui';
 import { ModalPanel } from '../../components/modal-panel';
-import { Copy, useFeatureStyles, Title, useAction } from '../../components/feature-ui';
+import {
+  Copy,
+  useFeatureStyles,
+  Title,
+  useAction,
+  sportOptions,
+} from '../../components/feature-ui';
 import { useApplication, useSession } from '../../providers/application-provider';
 import { ClubForm } from './clubs-screen';
 import { winRatePercent } from '../../utils/formatters';
 import { ClubGallery, ClubHistory } from '../../components/club-history';
 import { SignInPrompt } from '../../components/sign-in-prompt';
+import {
+  CommunityAction,
+  CommunityActions,
+  CommunityTabs,
+} from '../../components/community-navigation';
+import { ClubOverview } from '../../components/club-overview';
+import { publicImageUrl } from '../../utils/public-image';
 export function ClubDetailScreen({
   id,
   onBack,
@@ -35,12 +49,19 @@ export function ClubDetailScreen({
   const { user } = useSession();
   const { run, busy } = useAction();
   const [club, setClub] = useState<Club | null>(null);
+  const [failedBanner, setFailedBanner] = useState('');
   const [membership, setMembership] = useState<ClubMember | null>(null);
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [activities, setActivities] = useState<ClubActivity[]>([]);
   const [activityPage, setActivityPage] = useState(0);
   const [activityPages, setActivityPages] = useState(0);
-  const [tab, setTab] = useState('activities');
+  const [tab, setTab] = useState('overview');
+  const [managementOpen, setManagementOpen] = useState(false);
+  const [memberMenu, setMemberMenu] = useState('');
+  const [confirmation, setConfirmation] = useState<{
+    label: string;
+    action: () => Promise<unknown>;
+  } | null>(null);
   const [status, setStatus] = useState('ACTIVE');
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(0);
@@ -89,16 +110,16 @@ export function ClubDetailScreen({
     [id, social, status, users],
   );
   useEffect(() => {
-    if (tab === 'members') void run(() => loadMembers());
+    if (tab === 'members' || tab === 'requests') void run(() => loadMembers());
   }, [loadMembers, run, tab]);
-  const confirm = (label: string, action: () => Promise<unknown>) =>
-    Alert.alert(label, 'Xác nhận thực hiện thao tác này?', [
-      { text: 'Quay lại', style: 'cancel' },
-      { text: 'Xác nhận', onPress: () => void run(action) },
-    ]);
+  const confirm = (label: string, action: () => Promise<unknown>) => {
+    setMemberMenu('');
+    setManagementOpen(false);
+    setConfirmation({ label, action });
+  };
   return (
-    <Screen>
-      <PageHeader title={club?.name ?? 'Câu lạc bộ'} onBack={onBack} />
+    <Screen contentStyle={{ paddingBottom: 104 }}>
+      <PageHeader title="Chi tiết CLB" onBack={onBack} />
       {!club ? (
         <>
           <LoadingState />
@@ -107,38 +128,44 @@ export function ClubDetailScreen({
       ) : (
         <>
           <Card style={featureStyles.card}>
-            <Title>{club.name}</Title>
-            {club.logoUrl ? (
+            {club.bannerUrl &&
+            !/\/default-banner-(light|dark)\.png$/.test(club.bannerUrl) &&
+            failedBanner !== club.bannerUrl ? (
               <Image
-                source={{ uri: club.logoUrl }}
-                style={{ width: 72, height: 72, borderRadius: 18 }}
+                source={{ uri: publicImageUrl(club.bannerUrl) }}
+                onError={() => setFailedBanner(club.bannerUrl!)}
+                style={{ width: '100%', height: 110, borderRadius: 14 }}
               />
             ) : null}
-            {club.bannerUrl ? (
-              <Image
-                source={{ uri: club.bannerUrl }}
-                style={{ width: '100%', height: 150, borderRadius: 14 }}
-              />
-            ) : null}
-            {admin && !club.disbandedAt ? (
-              <PrimaryButton
-                label="Tuyển thành viên (scouting)"
-                variant="secondary"
-                onPress={() =>
-                  router.push({
-                    pathname: '/player/club-scouting',
-                    params: { clubId: club.clubId },
-                  })
-                }
-              />
-            ) : null}
-            <Copy>{club.description}</Copy>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Avatar name={club.name} uri={club.logoUrl} size={56} />
+              <View style={{ flex: 1, gap: 6 }}>
+                <Title>{club.name}</Title>
+                <Text style={featureStyles.muted}>
+                  {sportOptions.find((s) => s.value === club.sportType)?.label ?? club.sportType} ·{' '}
+                  {club.location || club.city || 'Chưa cập nhật địa điểm'}
+                </Text>
+              </View>
+            </View>
             <Copy>
-              {club.sportType} · {club.memberCount} thành viên · {winRatePercent(club.winRate)}%
-              thắng
+              {club.memberCount} thành viên · {winRatePercent(club.winRate)}% thắng
             </Copy>
             <StatusBadge
-              label={club.disbandedAt ? 'Đã giải tán' : membership?.status || club.privacy}
+              label={
+                club.disbandedAt
+                  ? 'Đã giải tán'
+                  : owner
+                    ? 'Chủ CLB'
+                    : membership?.status === 'ACTIVE'
+                      ? admin
+                        ? 'Quản trị viên'
+                        : 'Thành viên'
+                      : membership?.status === 'PENDING'
+                        ? 'Đang chờ duyệt'
+                        : club.privacy === 'PRIVATE'
+                          ? 'CLB riêng tư'
+                          : 'CLB công khai'
+              }
             />
           </Card>
           {!user ? (
@@ -162,59 +189,127 @@ export function ClubDetailScreen({
                 }
               />
             </>
-          ) : membership?.status === 'ACTIVE' && !owner ? (
-            <PrimaryButton
-              label="Rời CLB"
-              variant="secondary"
-              disabled={busy}
-              onPress={() =>
-                confirm('Rời câu lạc bộ', async () => {
-                  await community.leaveClub(id);
-                  await load();
-                })
-              }
-            />
           ) : null}
-          {membership?.status === 'ACTIVE' && club.conversationId ? (
-            <PrimaryButton label="Chat câu lạc bộ" onPress={() => onChat(club.conversationId!)} />
-          ) : null}
-          {admin && !club.disbandedAt ? (
-            <>
-              <PrimaryButton
-                label="Sửa thông tin CLB"
-                variant="secondary"
-                onPress={() =>
-                  setDraft({
-                    name: club.name,
-                    logoUrl: club.logoUrl,
-                    bannerUrl: club.bannerUrl,
-                    description: club.description,
-                    city: club.city,
-                    location: club.location,
-                    tags: club.tags ?? [],
-                    sportType: club.sportType,
-                    privacy: club.privacy as 'PUBLIC' | 'PRIVATE',
-                    approvalMode: club.approvalMode as 'AUTO' | 'MANUAL',
-                  })
-                }
+          <CommunityActions>
+            {membership?.status === 'ACTIVE' && club.conversationId && !club.disbandedAt ? (
+              <CommunityAction
+                label="Nhắn tin CLB"
+                icon="chat"
+                primary
+                onPress={() => onChat(club.conversationId!)}
               />
-              <PrimaryButton
-                label="Mời thành viên"
-                variant="secondary"
-                onPress={() => setInvite(true)}
+            ) : null}
+            {membership?.status === 'ACTIVE' && !club.disbandedAt ? (
+              <CommunityAction
+                label={admin ? 'Quản lý CLB' : 'Tùy chọn CLB'}
+                icon="more"
+                onPress={() => setManagementOpen(true)}
               />
-            </>
+            ) : null}
+          </CommunityActions>
+          {membership?.status === 'ACTIVE' && !club.disbandedAt && !club.conversationId ? (
+            <Text style={featureStyles.muted}>CLB này chưa có nhóm trò chuyện.</Text>
           ) : null}
-          <SegmentedControl
+          <CommunityTabs
             value={tab}
             options={[
-              { value: 'activities', label: 'Hoạt động' },
+              { value: 'overview', label: 'Tổng quan' },
               { value: 'members', label: 'Thành viên' },
-              { value: 'gallery', label: 'Album ảnh' },
-              { value: 'history', label: 'Lịch sử thi đấu' },
+              { value: 'activities', label: 'Lịch hoạt động' },
+              ...(admin ? [{ value: 'requests', label: 'Yêu cầu tham gia' }] : []),
+              { value: 'history', label: 'Thi đấu' },
+              { value: 'gallery', label: 'Thư viện' },
             ]}
-            onChange={setTab}
+            onChange={(value) => {
+              setTab(value);
+              setStatus(value === 'requests' ? 'PENDING' : 'ACTIVE');
+            }}
           />
+          {tab === 'overview' ? (
+            <ClubOverview
+              club={club}
+              activities={activities}
+              onTab={(value) => {
+                setTab(value);
+                setStatus('ACTIVE');
+              }}
+            />
+          ) : null}
+          <ModalPanel
+            visible={managementOpen}
+            title={admin ? 'Quản lý câu lạc bộ' : 'Tùy chọn câu lạc bộ'}
+            onClose={() => setManagementOpen(false)}
+          >
+            {admin && !club.disbandedAt ? (
+              <>
+                <PrimaryButton
+                  label="Sửa thông tin CLB"
+                  variant="secondary"
+                  onPress={() => {
+                    setManagementOpen(false);
+                    setDraft({
+                      name: club.name,
+                      logoUrl: club.logoUrl,
+                      bannerUrl: club.bannerUrl,
+                      description: club.description,
+                      city: club.city,
+                      location: club.location,
+                      tags: club.tags ?? [],
+                      sportType: club.sportType,
+                      privacy: club.privacy as 'PUBLIC' | 'PRIVATE',
+                      approvalMode: club.approvalMode as 'AUTO' | 'MANUAL',
+                    });
+                  }}
+                />
+                <PrimaryButton
+                  label="Mời thành viên"
+                  variant="secondary"
+                  onPress={() => {
+                    setManagementOpen(false);
+                    setInvite(true);
+                  }}
+                />
+                <PrimaryButton
+                  label="Tìm thành viên phù hợp"
+                  variant="secondary"
+                  onPress={() => {
+                    setManagementOpen(false);
+                    router.push({
+                      pathname: '/player/club-scouting',
+                      params: { clubId: club.clubId },
+                    });
+                  }}
+                />
+              </>
+            ) : null}
+            {owner && !club.disbandedAt ? (
+              <PrimaryButton
+                label="Giải tán câu lạc bộ"
+                variant="danger"
+                disabled={busy}
+                onPress={() => {
+                  setManagementOpen(false);
+                  confirm('Giải tán câu lạc bộ', async () => {
+                    await social.workspace.disbandClub(id);
+                    onBack();
+                  });
+                }}
+              />
+            ) : membership?.status === 'ACTIVE' && !club.disbandedAt ? (
+              <PrimaryButton
+                label="Rời CLB"
+                variant="danger"
+                disabled={busy}
+                onPress={() => {
+                  setManagementOpen(false);
+                  confirm('Rời câu lạc bộ', async () => {
+                    await community.leaveClub(id);
+                    onBack();
+                  });
+                }}
+              />
+            ) : null}
+          </ModalPanel>
           {tab === 'activities' ? (
             <>
               {admin ? (
@@ -300,9 +395,9 @@ export function ClubDetailScreen({
                 </>
               ) : null}
             </>
-          ) : tab === 'members' ? (
+          ) : tab === 'members' || tab === 'requests' ? (
             <>
-              {admin ? (
+              {admin && tab === 'members' ? (
                 <SegmentedControl
                   value={status}
                   onChange={setStatus}
@@ -313,6 +408,7 @@ export function ClubDetailScreen({
                   ]}
                 />
               ) : null}
+              <Title>{tab === 'requests' ? 'Yêu cầu tham gia' : 'Danh sách thành viên'}</Title>
               <PrimaryButton
                 label="Tải lại thành viên"
                 loading={busy}
@@ -321,110 +417,144 @@ export function ClubDetailScreen({
               />
               {members.map((m) => (
                 <Card key={m.membershipId} style={featureStyles.card}>
-                  <Title>{names[m.userId] || 'Người chơi'}</Title>
-                  <StatusBadge label={`${m.role} · ${m.status}`} />
+                  <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                    <Avatar name={names[m.userId] || 'Người chơi'} size={40} />
+                    <View style={{ flex: 1 }}>
+                      <Title>{names[m.userId] || 'Người chơi'}</Title>
+                    </View>
+                  </View>
+                  <StatusBadge
+                    label={`${m.role === 'OWNER' ? 'Chủ CLB' : m.role === 'ADMIN' ? 'Quản trị viên' : 'Thành viên'} · ${m.status === 'ACTIVE' ? 'Đang hoạt động' : m.status === 'PENDING' ? 'Chờ duyệt' : 'Bị cấm'}`}
+                  />
                   {m.introMessage ? <Copy>{m.introMessage}</Copy> : null}
-                  {admin && m.status === 'PENDING' ? (
-                    <>
-                      <PrimaryButton
-                        label="Duyệt tham gia"
-                        loading={busy}
-                        onPress={() =>
-                          void run(async () => {
-                            await social.workspace.respondMember(id, m.membershipId, true);
-                            await loadMembers();
-                            await load();
-                          })
-                        }
-                      />
-                      <PrimaryButton
-                        label="Từ chối"
-                        variant="secondary"
-                        loading={busy}
-                        onPress={() =>
-                          void run(async () => {
-                            await social.workspace.respondMember(id, m.membershipId, false);
-                            await loadMembers();
-                          })
-                        }
-                      />
-                    </>
-                  ) : null}
-                  {admin && m.status === 'BANNED' && (owner || m.respondedBy !== club.ownerId) ? (
-                    <PrimaryButton
-                      label="Bỏ cấm"
-                      loading={busy}
-                      variant="secondary"
-                      onPress={() =>
-                        void run(async () => {
-                          await social.workspace.unban(id, m.membershipId);
-                          await loadMembers();
-                        })
-                      }
+                  {admin &&
+                  m.role !== 'OWNER' &&
+                  m.userId !== user?.userId &&
+                  (owner || m.role !== 'ADMIN') ? (
+                    <CommunityAction
+                      label={m.status === 'PENDING' ? 'Xét duyệt yêu cầu' : 'Quản lý thành viên'}
+                      icon="more"
+                      onPress={() => setMemberMenu(m.membershipId)}
                     />
                   ) : null}
-                  {admin &&
-                  m.status === 'ACTIVE' &&
-                  m.role !== 'OWNER' &&
-                  (owner || m.role !== 'ADMIN') &&
-                  m.userId !== user?.userId ? (
-                    <>
-                      {owner ? (
-                        <>
-                          <PrimaryButton
-                            label={m.role === 'ADMIN' ? 'Gỡ quản trị viên' : 'Đặt quản trị viên'}
-                            variant="secondary"
-                            loading={busy}
-                            onPress={() =>
-                              void run(async () => {
-                                await social.workspace.memberRole(
-                                  id,
-                                  m.membershipId,
-                                  m.role === 'ADMIN' ? 'MEMBER' : 'ADMIN',
-                                );
-                                await loadMembers();
-                              })
-                            }
-                          />
-                          <PrimaryButton
-                            label="Chuyển quyền sở hữu"
-                            variant="secondary"
-                            onPress={() =>
-                              confirm('Chuyển quyền sở hữu CLB', async () => {
-                                await social.workspace.transferClub(id, m.membershipId);
-                                await load();
-                                await loadMembers();
-                              })
-                            }
-                          />
-                        </>
-                      ) : null}
+                  <ModalPanel
+                    visible={memberMenu === m.membershipId}
+                    title={names[m.userId] || 'Quản lý thành viên'}
+                    onClose={() => setMemberMenu('')}
+                  >
+                    {admin && m.status === 'PENDING' ? (
+                      <>
+                        <PrimaryButton
+                          label="Duyệt tham gia"
+                          loading={busy}
+                          onPress={() =>
+                            void run(async () => {
+                              await social.workspace.respondMember(id, m.membershipId, true);
+                              await loadMembers();
+                              await load();
+                            })
+                          }
+                        />
+                        <PrimaryButton
+                          label="Từ chối"
+                          variant="secondary"
+                          loading={busy}
+                          onPress={() =>
+                            void run(async () => {
+                              await social.workspace.respondMember(id, m.membershipId, false);
+                              await loadMembers();
+                            })
+                          }
+                        />
+                      </>
+                    ) : null}
+                    {admin && m.status === 'BANNED' && (owner || m.respondedBy !== club.ownerId) ? (
                       <PrimaryButton
-                        label="Gỡ thành viên"
+                        label="Bỏ cấm"
+                        loading={busy}
                         variant="secondary"
                         onPress={() =>
-                          confirm('Gỡ thành viên', async () => {
-                            await social.workspace.removeMember(id, m.membershipId, false);
+                          void run(async () => {
+                            await social.workspace.unban(id, m.membershipId);
                             await loadMembers();
-                            await load();
                           })
                         }
                       />
-                      <PrimaryButton
-                        label="Cấm thành viên"
-                        variant="danger"
-                        onPress={() =>
-                          confirm('Cấm thành viên', async () => {
-                            await social.workspace.removeMember(id, m.membershipId, true);
-                            await loadMembers();
-                            await load();
-                          })
-                        }
-                      />
-                    </>
-                  ) : null}
+                    ) : null}
+                    {admin &&
+                    m.status === 'ACTIVE' &&
+                    m.role !== 'OWNER' &&
+                    (owner || m.role !== 'ADMIN') &&
+                    m.userId !== user?.userId ? (
+                      <>
+                        {owner ? (
+                          <>
+                            <PrimaryButton
+                              label={m.role === 'ADMIN' ? 'Gỡ quản trị viên' : 'Đặt quản trị viên'}
+                              variant="secondary"
+                              loading={busy}
+                              onPress={() =>
+                                void run(async () => {
+                                  await social.workspace.memberRole(
+                                    id,
+                                    m.membershipId,
+                                    m.role === 'ADMIN' ? 'MEMBER' : 'ADMIN',
+                                  );
+                                  await loadMembers();
+                                })
+                              }
+                            />
+                            <PrimaryButton
+                              label="Chuyển quyền sở hữu"
+                              variant="secondary"
+                              onPress={() =>
+                                confirm('Chuyển quyền sở hữu CLB', async () => {
+                                  await social.workspace.transferClub(id, m.membershipId);
+                                  await load();
+                                  await loadMembers();
+                                })
+                              }
+                            />
+                          </>
+                        ) : null}
+                        <PrimaryButton
+                          label="Gỡ thành viên"
+                          variant="secondary"
+                          onPress={() =>
+                            confirm('Gỡ thành viên', async () => {
+                              await social.workspace.removeMember(id, m.membershipId, false);
+                              await loadMembers();
+                              await load();
+                            })
+                          }
+                        />
+                        <PrimaryButton
+                          label="Cấm thành viên"
+                          variant="danger"
+                          onPress={() =>
+                            confirm('Cấm thành viên', async () => {
+                              await social.workspace.removeMember(id, m.membershipId, true);
+                              await loadMembers();
+                              await load();
+                            })
+                          }
+                        />
+                      </>
+                    ) : null}
+                  </ModalPanel>
                 </Card>
               ))}
+              {!busy && !members.length ? (
+                <EmptyState
+                  title={
+                    tab === 'requests' || status === 'PENDING'
+                      ? 'Không có yêu cầu đang chờ duyệt'
+                      : status === 'BANNED'
+                        ? 'Không có thành viên bị cấm'
+                        : 'Chưa có thành viên'
+                  }
+                />
+              ) : null}
               {pages > 1 ? (
                 <>
                   <Copy>
@@ -454,20 +584,35 @@ export function ClubDetailScreen({
             />
           ) : null}
           {tab === 'history' ? <ClubHistory id={id} canShare={admin && !club.disbandedAt} /> : null}
-          {owner && !club.disbandedAt ? (
-            <PrimaryButton
-              label="Giải tán câu lạc bộ"
-              variant="danger"
-              onPress={() =>
-                confirm('Giải tán CLB', async () => {
-                  await social.workspace.disbandClub(id);
-                  await load();
-                })
-              }
-            />
-          ) : null}
         </>
       )}
+      <ModalPanel
+        visible={!!confirmation}
+        title={confirmation?.label ?? 'Xác nhận'}
+        onClose={() => {
+          if (!busy) setConfirmation(null);
+        }}
+        closeDisabled={busy}
+      >
+        <Copy>Bạn có chắc muốn thực hiện thao tác này?</Copy>
+        <PrimaryButton
+          label="Xác nhận"
+          variant="danger"
+          loading={busy}
+          onPress={() =>
+            void run(async () => {
+              await confirmation?.action();
+              setConfirmation(null);
+            })
+          }
+        />
+        <PrimaryButton
+          label="Quay lại"
+          variant="secondary"
+          disabled={busy}
+          onPress={() => setConfirmation(null)}
+        />
+      </ModalPanel>
       <ModalPanel visible={!!draft} title="Sửa câu lạc bộ" onClose={() => setDraft(null)}>
         {draft ? (
           <>

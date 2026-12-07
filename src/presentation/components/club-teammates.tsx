@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Card, EmptyState, PrimaryButton } from './ui';
+import { EmptyState } from './ui';
 import { Copy } from './feature-ui';
 import { Pager, RemoteState, useRemote } from './remote-data';
+import { TeammateGrid } from './teammate-grid';
 import { useApplication, useSession } from '../providers/application-provider';
 
 export function ClubTeammates({
@@ -40,22 +41,12 @@ export function ClubTeammates({
       {!remote.data?.people.length ? (
         <EmptyState title="Không có đồng đội trong trang này" />
       ) : (
-        remote.data.people.map((p) => (
-          <Card key={p.id}>
-            <PrimaryButton
-              label={`${selected.includes(p.id) ? '✓ ' : ''}${p.name}`}
-              variant="secondary"
-              disabled={!selected.includes(p.id) && selected.length >= limit}
-              onPress={() =>
-                onChange(
-                  selected.includes(p.id)
-                    ? selected.filter((id) => id !== p.id)
-                    : [...selected, p.id],
-                )
-              }
-            />
-          </Card>
-        ))
+        <TeammateGrid
+          people={remote.data.people}
+          selected={selected}
+          limit={limit}
+          onChange={onChange}
+        />
       )}
       <Copy>
         Đã chọn {selected.length}/{limit} đồng đội

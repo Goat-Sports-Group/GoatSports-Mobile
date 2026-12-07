@@ -24,6 +24,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from './app-icon';
 import { ThemeToggle } from './theme-controls';
+import { publicImageUrl } from '../utils/public-image';
 import { fonts, radius, shadow, useThemedStyles, type ThemeColors, useTheme } from '../theme/theme';
 
 export function Screen({
@@ -286,11 +287,13 @@ export function Avatar({
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const [failedUri, setFailedUri] = useState<string | null>(null);
 
-  if (uri)
+  if (uri && failedUri !== uri)
     return (
       <Image
-        source={{ uri }}
+        source={{ uri: publicImageUrl(uri) }}
+        onError={() => setFailedUri(uri)}
         style={{
           width: size,
           height: size,
