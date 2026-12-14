@@ -1,7 +1,77 @@
 # Đối chiếu ba FE với GoatSports-Mobile
 
-Ngày đối chiếu gần nhất: **2026-12-06** (Asia/Saigon). Chỉ sửa `GoatSports-Mobile`.
+Ngày đối chiếu gần nhất: **2026-12-14** (Asia/Saigon). Chỉ sửa `GoatSports-Mobile`.
 Ba FE web và các backend giữ nguyên. Không fetch/pull, commit, push hoặc deploy.
+
+## Phân quyền, từng tab và bố cục mobile — 14/12/2026
+
+Đọc route, guard, menu, DTO và API hiện tại của cả ba FE. Đối chiếu SHA-256 với
+baseline 06/12: **Auth 122, Admin 536, Client 470 file đều khớp**, không dùng thứ tự
+commit. Snapshot trước/sau đợt này xác nhận **3.402 file trong 13 thư mục ngoài
+Mobile không đổi**, không thêm file, Git status giữ nguyên.
+
+| Lỗi/khoảng trống xác nhận | Thay đổi chỉ trong Mobile |
+| --- | --- |
+| Owner theo `redirect=/player/...` về giao diện người chơi | Kiểm tra workspace trước redirect; owner về `/owner`, admin về trang có quyền, Player giữ đích hợp lệ. Guard Player chặn owner/admin trước khi mount dữ liệu. Owner guard trả đúng home theo vai trò |
+| ADMIN được phép mọi chuỗi đường dẫn, nên redirect sang Player vẫn lọt | Chỉ cho các route quản trị đã khai báo, menu và quyền; giữ quyền theo từng chức năng cho vai trò tùy chỉnh |
+| Owner chỉ có danh sách nút dài, không có tab riêng | 5 mục Tổng quan/Lịch sân/Đơn sân/Check-in/Quản lý; safe area, vùng chạm tối thiểu 44–52 px, menu chia nhóm có icon và mô tả |
+| Lịch phải tìm qua trang sửa cơ sở; ngân hàng dùng Player | Thêm `/owner/venues`, `/owner/courts`, `/owner/menu`, `/owner/banking`; chọn cơ sở/sân giữ ngữ cảnh; thiếu `courtId` dẫn chọn sân thay vì gọi URL lỗi |
+| Tổng quan thiếu số liệu vận hành của web | Chọn cơ sở, doanh thu/ngày và số đơn đã thanh toán từ API; tình trạng sân từ GET courts và các trang booking trong ngày, ưu tiên tạm ngưng/bảo trì, xử lý đúng biên kết thúc; focus/polling 30 giây |
+| Chi tiết lịch truy vấn 100 đơn/trang nhưng backend chỉ chấp nhận 1–20 | Dùng 20 và duyệt đầy đủ `meta.pages` cho chi tiết slot và trạng thái sân |
+| Đánh giá mở ra luôn 0 cho đến khi tự tìm | Tự tải khi focus/bộ lọc hợp lệ; ngày và trạng thái dễ đọc |
+| Admin có 6 tab, menu phẳng; nhiều mã trạng thái tiếng Anh | Giữ 5 tab, Vai trò trong menu; nhãn Tài khoản gọn ở màn 320 px, chia nhóm chức năng và dịch nhãn trạng thái/bộ lọc, giữ code API |
+| Link xem sân ngoài của admin đi vào Player | Dùng `/claim/[id]` chung; ẩn đăng ký chủ sân và tác vụ Player đối với back-office; quay lại đúng workspace |
+| Mở tuyển người trực tiếp không có `clubId` gọi `/clubs/undefined` | Chuyển về danh sách CLB trước khi mount màn tuyển người |
+| API hồ sơ lỗi vẫn hiện “Chưa có hồ sơ” | Tách tải/lỗi/rỗng; thông báo tiếng Việt và Tải lại hồ sơ |
+
+Phạm vi rà từng nhóm:
+
+- **Auth:** login email/username, đăng ký Player/Owner, OTP, quên mật khẩu, callback,
+  tài khoản bị khóa và redirect theo quyền; đọc source và chạy contract, không đăng ký
+  tài khoản/đổi mật khẩu thật.
+- **Owner:** đủ 13 mục web deploy: tổng quan, tin nhắn, đăng ký, cơ sở, sân, lịch/giá,
+  đơn sân, check-in, giải, doanh thu, ngân hàng, đánh giá, thông báo. Mobile web kiểm
+  14 màn chính gồm menu/báo cáo, Android kiểm các tab và luồng lịch, ngân hàng,
+  doanh thu, báo cáo, tin nhắn, hồ sơ. Lịch có thêm ba tab Khung giờ/Quy tắc giá/Tạo lịch.
+- **Admin:** đủ 18 mục web deploy; mobile web 20 màn gồm quyền/menu. Mở từng màn,
+  theo dõi HTTP/lỗi JS, không gửi thông báo, trả lời chat, duyệt/khóa/xóa dữ liệu.
+  Android đăng nhập admin từ tab Đơn sân, xem Tổng quan/Tài khoản/Hồ sơ/Đơn sân/Quản trị;
+  mở thẳng Player vẫn trở về Tổng quan nền tảng.
+- **Player:** 5 tab chính cùng thông báo, ghép trận, CLB/giải, bảng tin, bạn bè/chat,
+  hồ sơ/thể thao/ngân hàng, sân lưu, chặn người, tuyển người, kiểm duyệt cá nhân,
+  hồ sơ chủ sân, trợ giúp/chính sách (22 đường dẫn). Không vào hàng chờ ghép trận,
+  không tạo/hủy đơn hoặc thực hiện thanh toán.
+
+Kiểm thử giao diện dùng **bundle thật + API HTTPS thật**, không mock dữ liệu.
+Chrome kiểm web đã deploy ở 1440 px; mobile export chạy cục bộ qua interception
+HTML/asset trong origin web hợp lệ để cookie/CORS hoạt động, các request API đi
+thẳng backend. Kiểm 390 px và các màn chính ở **320 px**, sáng/tối, không tràn ngang.
+Android Emulator dùng Expo Go SDK 54 với source hiện tại, tài khoản demo từ MD người
+dùng cung cấp. Đã đăng xuất admin và để app ở Tổng quan chủ sân như ngữ cảnh ban đầu.
+
+Tài khoản nhiều cơ sở đã kiểm đổi lựa chọn: Bình Thạnh trả **135.000đ / 9 đơn / 1
+đã thanh toán**, Tân Bình trả **210.000đ / 11 đơn / 2 đã thanh toán**. Dữ liệu đổi
+đúng theo cơ sở; số Bình Thạnh khớp dashboard web deploy. Bảng tổng hợp cuối ở
+`result-summary.json`: 14 route owner, 20 admin, 22 player và 4 form Auth; 401 của
+khách chưa đăng nhập là phản hồi bình thường, 503 hồ sơ Player được ghi riêng.
+
+Giới hạn/lỗi ngoài phạm vi:
+
+- Player `GET /venue-service/api/v1/owner-applications/me` trả **503** qua hai lần thử;
+  owner đang có hồ sơ tải được. Mobile đã hiển thị lỗi đúng, backend giữ nguyên.
+- iOS mới kiểm bundle; không kiểm camera/QR quét thật, giao dịch tiền, gửi hồ sơ
+  hoặc các hành động ghi quản trị trong đợt này. Các contract cũ không thay thế live.
+- Lượt thử dev web có lỗi socket Metro; lượt phục vụ static ban đầu sai fallback
+  cho route dạng thư mục gây hydration warning, và một lượt tour trùng lúc export
+  gặp 404. Đã sửa harness, chạy lại các màn ảnh hưởng bằng static bundle. Không coi
+  các lượt đó là kết quả đạt của ứng dụng.
+
+Artifacts gitignored: `.expo/verification/role-mobile-2026-12-14/` chứa baseline,
+hash kiểm chứng, kết quả từng route và ảnh web/native, `final-export.log`.
+Không lưu mật khẩu/token/cookie vào source, báo cáo hoặc fixture. Kiểm chứng cuối:
+`npm run check`, `npm run lint`, `npm run test:contracts`, `git diff --check`;
+Expo export Android/iOS/web **137 static route**. Contract mới kiểm redirect/guard,
+quyền tùy chỉnh, thông báo owner, tình trạng sân/biên giờ và phân trang tối đa 20.
 
 ## Rà lại source sau khi ba FE chuyển Git — 06/12/2026
 

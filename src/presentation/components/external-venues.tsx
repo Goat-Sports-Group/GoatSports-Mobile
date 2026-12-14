@@ -13,9 +13,11 @@ import { LocationPickerMap } from './location-picker-map';
 export function ExternalVenueCard({
   venue,
   children,
+  showPlayerActions = true,
 }: {
   venue: ExternalVenue;
   children?: React.ReactNode;
+  showPlayerActions?: boolean;
 }) {
   const router = useRouter();
   return (
@@ -64,28 +66,32 @@ export function ExternalVenueCard({
           }}
         />
       ) : null}
-      {venue.claimedVenueId ? (
-        <PrimaryButton
-          label="Đặt sân trên GOAT Sports"
-          onPress={() =>
-            router.push({ pathname: '/player/venues/[id]', params: { id: venue.claimedVenueId! } })
-          }
-        />
-      ) : (
-        <PrimaryButton
-          label="Tìm người chơi ở sân này"
-          onPress={() =>
-            router.push({
-              pathname: '/player/feed',
-              params: {
-                compose: 'find-players',
-                venue: `external:${venue.externalVenueId}`,
-                sportType: venue.sportTypes[0],
-              },
-            })
-          }
-        />
-      )}
+      {showPlayerActions &&
+        (venue.claimedVenueId ? (
+          <PrimaryButton
+            label="Đặt sân trên GOAT Sports"
+            onPress={() =>
+              router.push({
+                pathname: '/player/venues/[id]',
+                params: { id: venue.claimedVenueId! },
+              })
+            }
+          />
+        ) : (
+          <PrimaryButton
+            label="Tìm người chơi ở sân này"
+            onPress={() =>
+              router.push({
+                pathname: '/player/feed',
+                params: {
+                  compose: 'find-players',
+                  venue: `external:${venue.externalVenueId}`,
+                  sportType: venue.sportTypes[0],
+                },
+              })
+            }
+          />
+        ))}
       {children}
     </Card>
   );

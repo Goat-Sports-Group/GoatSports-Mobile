@@ -96,6 +96,11 @@ export class HttpOwnerRepository implements OwnerRepository {
   getVenue(id: string) {
     return this.http.get<OwnerVenueOverview>(`${OWNER}/venues/${id}`);
   }
+  getCourts(venueId: string) {
+    return this.http.get<OwnerVenueCourt[]>(
+      `${OWNER}/venues/${encodeURIComponent(venueId)}/courts`,
+    );
+  }
   updateVenue(id: string, request: OwnerVenueUpdate) {
     return this.http.put<OwnerVenueOverview>(`${OWNER}/venues/${id}`, request);
   }

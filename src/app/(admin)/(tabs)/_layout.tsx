@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 import { canOpenPlatformRoute } from '@/application';
 import { useSession } from '@/presentation/providers/application-provider';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 function tabIcon(name: AppIconName) {
   function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
@@ -17,19 +18,21 @@ export default function AdminTabsLayout() {
   const { colors } = useTheme();
 
   const { user } = useSession();
+  const insets = useSafeAreaInsets();
   const access = (route: string) => (canOpenPlatformRoute(user, route) ? undefined : null);
   return (
     <Tabs
-      initialRouteName="dashboard"
+      initialRouteName={canOpenPlatformRoute(user, '/dashboard') ? 'dashboard' : 'admin-menu'}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: '#7D8B84',
-        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 9, marginTop: 2 },
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 10, marginTop: 2 },
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          height: 68,
+          height: 60 + Math.max(insets.bottom, 8),
           paddingTop: 7,
-          paddingBottom: 7,
+          paddingBottom: Math.max(insets.bottom, 8),
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
         },
@@ -45,7 +48,12 @@ export default function AdminTabsLayout() {
       />
       <Tabs.Screen
         name="users"
-        options={{ href: access('/users'), title: 'Người dùng', tabBarIcon: tabIcon('users') }}
+        options={{
+          href: access('/users'),
+          title: 'Tài khoản',
+          tabBarAccessibilityLabel: 'Quản lý người dùng',
+          tabBarIcon: tabIcon('users'),
+        }}
       />
       <Tabs.Screen
         name="applications"
@@ -55,10 +63,7 @@ export default function AdminTabsLayout() {
         name="bookings"
         options={{ href: access('/bookings'), title: 'Đơn sân', tabBarIcon: tabIcon('bookings') }}
       />
-      <Tabs.Screen
-        name="roles"
-        options={{ href: access('/roles'), title: 'Vai trò', tabBarIcon: tabIcon('shield') }}
-      />
+      <Tabs.Screen name="roles" options={{ href: null }} />
       <Tabs.Screen name="logs" options={{ href: null }} />
       <Tabs.Screen
         name="admin-menu"

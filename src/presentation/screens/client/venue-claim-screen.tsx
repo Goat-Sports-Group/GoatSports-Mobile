@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { isBackOfficeRole, workspaceHome } from '@/application';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApplication, useSession } from '../../providers/application-provider';
 import { RemoteState, useRemote } from '../../components/remote-data';
@@ -19,15 +20,22 @@ export function VenueClaimScreen() {
     <Screen>
       <PageHeader
         title="Sân thể thao"
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/player/venues'))}
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(user ? workspaceHome(user) : '/player/venues')
+        }
       />
       <RemoteState remote={remote}>
         {remote.data ? (
           <>
-            <ExternalVenueCard venue={remote.data}>
+            <ExternalVenueCard
+              venue={remote.data}
+              showPlayerActions={!user || user.role?.name === 'PLAYER'}
+            >
               <ExternalVenueDemandPanel venue={remote.data} />
             </ExternalVenueCard>
-            {!remote.data.claimedVenueId ? (
+            {!remote.data.claimedVenueId && !isBackOfficeRole(user?.role?.name) ? (
               <Card>
                 <Title>Bạn là chủ sân này?</Title>
                 <Copy>

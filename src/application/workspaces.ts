@@ -30,12 +30,14 @@ export function hasPermission(user: User | null, permission: string): boolean {
 }
 export function canOpenPlatformRoute(user: User | null, path: string): boolean {
   if (!isBackOfficeRole(user?.role?.name)) return false;
-  if (user?.role?.name?.toUpperCase() === 'ADMIN') return true;
   if (path === '/admin-menu') return true;
-  if (path.startsWith('/permissions')) return hasPermission(user, 'GET_PERMISSIONS');
+  if (path === '/permissions' || path.startsWith('/permissions/'))
+    return hasPermission(user, 'GET_PERMISSIONS');
   const item = platformNavigation.find(
     (entry) => path === entry.route || path.startsWith(`${entry.route}/`),
   );
+  if (!item) return false;
+  if (user?.role?.name?.toUpperCase() === 'ADMIN') return true;
   return (
     !!item &&
     !('adminOnly' in item) &&

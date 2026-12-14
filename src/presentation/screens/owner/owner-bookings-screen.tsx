@@ -19,6 +19,7 @@ import { Copy, useFeatureStyles, Title, useAction } from '../../components/featu
 import { useApplication } from '../../providers/application-provider';
 import { ConfirmAction } from '../../components/remote-data';
 import { formatCurrency } from '../../utils/formatters';
+import { statusLabel, bookingSourceLabel } from '../../utils/labels';
 const statuses = [
   '',
   'PENDING_PAYMENT',
@@ -98,7 +99,7 @@ export function OwnerBookingsScreen() {
       <SegmentedControl
         value={status}
         onChange={setStatus}
-        options={statuses.map((value) => ({ value, label: value || 'Tất cả' }))}
+        options={statuses.map((value) => ({ value, label: value ? statusLabel(value) : 'Tất cả' }))}
       />
       <FormField label="Tên / mã đơn / điện thoại" value={q} onChangeText={setQ} />
       <FormField label="Từ ngày (YYYY-MM-DD)" value={from} onChangeText={setFrom} />
@@ -129,7 +130,7 @@ export function OwnerBookingsScreen() {
               {b.venueName} · {b.playDate} · {b.startTime.slice(0, 5)}–{b.endTime.slice(0, 5)}
             </Copy>
             <Copy>
-              {formatCurrency(b.totalPrice)} · {b.source}
+              {formatCurrency(b.totalPrice)} · {bookingSourceLabel(b.source)}
             </Copy>
             <PrimaryButton
               label="Xem đơn"
@@ -278,7 +279,7 @@ export function OwnerBookingDetailScreen() {
             : null}
           {item.cancellation ? (
             <Card style={featureStyles.card}>
-              <Title>Yêu cầu hủy · {item.cancellation.status}</Title>
+              <Title>Yêu cầu hủy · {statusLabel(item.cancellation.status)}</Title>
               <Copy>
                 {item.cancellation.reason} · Hoàn {formatCurrency(item.cancellation.refundAmount)}
               </Copy>

@@ -28,17 +28,18 @@ import {
 } from '../../components/feature-ui';
 import { useApplication } from '../../providers/application-provider';
 import { AddressSuggestions } from '../../components/address-suggestions';
+import { sportLabel, statusLabel } from '../../utils/labels';
 export function OwnerVenueScreen() {
   const featureStyles = useFeatureStyles();
 
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab: requestedTab } = useLocalSearchParams<{ id: string; tab?: string }>();
   const router = useRouter();
   const { owner, ownerApplications } = useApplication();
   const { run, busy } = useAction();
   const [venue, setVenue] = useState<OwnerVenueOverview | null>(null);
   const [draft, setDraft] = useState<OwnerVenueUpdate | null>(null);
   const [images, setImages] = useState<string[]>([]);
-  const [tab, setTab] = useState('overview');
+  const [tab, setTab] = useState(requestedTab === 'courts' ? 'courts' : 'overview');
   const [editing, setEditing] = useState<OwnerVenueCourt | null>(null);
   const [visible, setVisible] = useState(false);
   const [name, setName] = useState('');
@@ -265,7 +266,8 @@ export function OwnerVenueScreen() {
                   <Card key={c.venueCourtId} style={featureStyles.card}>
                     <Title>{c.name}</Title>
                     <Copy>
-                      {c.sportType} · {c.capacity} người · {c.availabilityStatus}
+                      {sportLabel(c.sportType)} · {c.capacity} người ·{' '}
+                      {statusLabel(c.availabilityStatus || (c.active ? 'ACTIVE' : 'INACTIVE'))}
                     </Copy>
                     <Switch
                       value={c.active}

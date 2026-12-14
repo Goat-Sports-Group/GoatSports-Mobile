@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { statusLabel } from '../../utils/labels';
 import { Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ContentAppeal, ContentReport, ModerationAction } from '@/application';
@@ -468,7 +469,7 @@ export function ModerationScreen() {
           ...(tab === 'reports'
             ? ['PENDING', 'REVIEWING', 'RESOLVED', 'REJECTED']
             : ['PENDING', 'APPROVED', 'REJECTED']
-          ).map((value) => ({ value, label: value })),
+          ).map((value) => ({ value, label: statusLabel(value) })),
         ]}
       />
       {loading ? (

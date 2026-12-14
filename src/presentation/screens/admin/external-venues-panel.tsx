@@ -339,7 +339,7 @@ export function PotentialVenuesPanel() {
             variant="secondary"
             onPress={() =>
               router.push({
-                pathname: '/player/claim/[id]',
+                pathname: '/claim/[id]',
                 params: { id: item.venue.externalVenueId },
               })
             }

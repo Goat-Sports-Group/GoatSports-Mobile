@@ -1,4 +1,5 @@
-import { isPublicPlayerRoute, playerReturnPath } from '@/application';
+import { isPublicPlayerRoute, playerReturnPath, workspaceHome } from '@/application';
+import { Redirect } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { useSession } from '../providers/application-provider';
 import { SignInPrompt } from './sign-in-prompt';
@@ -10,6 +11,8 @@ export function PlayerSessionGuard({
   children,
 }: PropsWithChildren<{ routeName: string; routeParams?: object }>) {
   const { user } = useSession();
+  if (user && workspaceHome(user) !== '/player/home')
+    return <Redirect href={workspaceHome(user)} />;
   if (user || routeName === '(tabs)' || isPublicPlayerRoute(`/player/${routeName}`))
     return <>{children}</>;
 

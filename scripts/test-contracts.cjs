@@ -68,6 +68,7 @@ global.fetch = async (url, options = {}) => {
   });
 };
 async function main() {
+  await require('./contracts-workspaces-2026-12-14.cjs')();
   await require('./contracts-player-navigation.cjs')();
   await require('./contracts-device-position.cjs')();
   const http = new HttpClient();

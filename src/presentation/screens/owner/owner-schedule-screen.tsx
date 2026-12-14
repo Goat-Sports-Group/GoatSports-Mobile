@@ -28,6 +28,7 @@ import {
 } from '../../components/feature-ui';
 import { useApplication } from '../../providers/application-provider';
 import { formatCurrency } from '../../utils/formatters';
+import { statusLabel } from '../../utils/labels';
 export function OwnerScheduleScreen() {
   const featureStyles = useFeatureStyles();
 
@@ -81,7 +82,7 @@ export function OwnerScheduleScreen() {
           fromDate: slot.date,
           toDate: slot.date,
           page,
-          size: 100,
+          size: 20,
         });
         if (!active) return;
         const booking = (result.result ?? []).find(
@@ -112,6 +113,7 @@ export function OwnerScheduleScreen() {
     };
   }, [openedSlot, owner]);
   const load = useCallback(async () => {
+    if (!courtId) return;
     const [r, s] = await Promise.all([
       owner.workspace.getPricingRules(courtId),
       owner.workspace.getSlots(courtId, from, to),
@@ -133,6 +135,14 @@ export function OwnerScheduleScreen() {
     setEffectiveTo(r?.effectiveTo ?? `${today().slice(0, 4)}-12-31`);
     setVisible(true);
   };
+  if (!courtId)
+    return (
+      <Screen>
+        <PageHeader title="Lịch và bảng giá" />
+        <Copy>Chọn sân thi đấu để xem lịch và cấu hình giá.</Copy>
+        <PrimaryButton label="Chọn sân thi đấu" onPress={() => router.replace('/owner/courts')} />
+      </Screen>
+    );
   return (
     <Screen>
       <PageHeader title="Lịch & giá sân" subtitle={name} onBack={() => router.back()} />
@@ -393,7 +403,7 @@ export function OwnerScheduleScreen() {
                     : slotBooking.source === 'DIRECT'
                       ? 'Đặt trực tuyến'
                       : 'AI ghép trận'}{' '}
-                  · {slotBooking.status}
+                  · {statusLabel(slotBooking.status)}
                 </Copy>
                 <Copy>
                   {slotBooking.depositAmount <= 0

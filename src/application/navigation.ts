@@ -1,38 +1,35 @@
 import type { Notification, User } from '@/domain';
 import { canOpenPlatformRoute, isBackOfficeRole, workspaceHome } from './workspaces';
 
+function safeReturnPath(redirect?: string): string | null {
+  if (!redirect?.startsWith('/') || redirect.startsWith('//')) return null;
+  try {
+    const decoded = decodeURIComponent(redirect);
+    if (/[\\\u0000-\u001f\u007f]/.test(decoded) || decoded.includes('://')) return null;
+    const path = decoded.split(/[?#]/)[0];
+    if (path.includes(' ') || path.startsWith('//')) return null;
+    if (path.split('/').some((part) => part === '.' || part === '..')) return null;
+    return redirect;
+  } catch {
+    return null;
+  }
+}
+
 export function isPublicPlayerRoute(path: string) {
   return /^\/player\/(home|claim\/[^/]+|venues(?:\/[^/]+)?|clubs(?:\/[^/]+)?|tournaments(?:\/[^/]+)?|community|feed|policy|support)$/.test(
     path,
   );
 }
 export function afterLoginDestination(user: User | null, redirect?: string) {
-  if (
-    user &&
-    redirect?.startsWith('/owner/') &&
-    !/[\\\u0000-\u0020]/.test(redirect) &&
-    !redirect.includes('://') &&
-    user.role?.name?.toUpperCase() === 'VENUE_OWNER'
-  )
-    return redirect;
-  if (
-    user &&
-    redirect?.startsWith('/') &&
-    !redirect.startsWith('//') &&
-    !/[\\\u0000-\u0020]/.test(redirect) &&
-    !redirect.includes('://') &&
-    isBackOfficeRole(user.role?.name) &&
-    canOpenPlatformRoute(user, redirect.split('?')[0])
-  )
-    return redirect;
-  if (
-    user &&
-    redirect?.startsWith('/player/') &&
-    !redirect.includes('://') &&
-    !redirect.includes('\\') &&
-    !isBackOfficeRole(user.role?.name)
-  )
-    return redirect;
+  const target = safeReturnPath(redirect);
+  const path = target?.split(/[?#]/)[0];
+  if (!user || !target || !path) return workspaceHome(user);
+  // A public player page must never override the authenticated workspace.
+  if (user.role?.name?.toUpperCase() === 'VENUE_OWNER')
+    return path === '/owner' || path.startsWith('/owner/') ? target : workspaceHome(user);
+  if (isBackOfficeRole(user.role?.name))
+    return canOpenPlatformRoute(user, path) ? target : workspaceHome(user);
+  if (path.startsWith('/player/')) return target;
   return workspaceHome(user);
 }
 export function playerReturnPath(
@@ -88,6 +85,15 @@ export function notificationDestination(
       MESSAGE: '/owner/messages',
     };
     if (routes[type]) return routes[type];
+    const references: Record<string, string> = {
+      VENUE: '/owner/venues',
+      OWNER_APPLICATION: '/owner/applications',
+      BOOKING: id ? `/owner/bookings/${id}` : '/owner/bookings',
+      MESSAGE: '/owner/messages',
+      REFUND: '/owner/banking',
+      TOURNAMENT: id ? `/owner/tournaments/${id}` : '/owner/tournaments',
+    };
+    return references[ref] ?? null;
   }
   switch (ref) {
     case 'CONTENT_REPORT':

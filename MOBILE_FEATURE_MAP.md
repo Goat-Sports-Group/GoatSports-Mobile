@@ -1,10 +1,36 @@
 # GOAT Sports Mobile — Feature Map
 
-> Cập nhật lần cuối: 2026-12-06. Đây là điểm bắt đầu khi đồng bộ tính năng từ
+> Cập nhật lần cuối: 2026-12-14. Đây là điểm bắt đầu khi đồng bộ tính năng từ
 > `GoatSports-Frontend-Auth`, `GoatSports-Frontend-Admin` và `GoatSports-Frontend-Client`.
 > Bảng này ghi nhận trạng thái tại phiên bản đã đối chiếu. Khi FE thay đổi, cần đọc lại
 > route, UI và API liên quan; riêng nhãn `Đã có` không chứng minh mobile đã theo kịp FE.
 > Xem đối chiếu từng nhóm chức năng tại [MOBILE_PARITY_AUDIT.md](./MOBILE_PARITY_AUDIT.md).
+
+## Phân quyền và giao diện điện thoại — 2026-12-14
+
+Đọc lại source ba FE và so SHA-256 với mốc 06/12: toàn bộ 1.128 file tham chiếu
+vẫn khớp. Không suy luận từ lịch sử Git mới. Chỉ sửa Mobile; kiểm chứng 3.402 file
+trong 13 thư mục còn lại không đổi, Git status giữ nguyên.
+
+- Đăng nhập chủ sân từ trang/tab người chơi luôn về `/owner`; admin về route quản
+  trị được cấp quyền. Guard người chơi chặn cả phiên khôi phục và liên kết trực tiếp.
+- Chủ sân có thanh điều hướng 5 mục, trang Quản lý chia nhóm như web, danh sách cơ
+  sở và sân thi đấu riêng. Ngân hàng chuyển sang `/owner/banking`, không đi qua Player.
+- Tổng quan có cơ sở đang chọn, doanh thu/ngày, số đơn/thanh toán, tình trạng sân từ
+  API sân và toàn bộ trang đơn trong ngày; cập nhật khi focus và mỗi 30 giây.
+- Lịch thiếu mã sân có nút chọn sân; tra cứu đơn theo slot dùng đúng giới hạn 20
+  bản ghi/trang. Danh sách đánh giá tự tải khi mở. Thông báo owner giữ đúng khu quản lý.
+- Admin còn 5 tab; Vai trò ở menu. Menu chia nhóm, có icon/mô tả; căn safe area,
+  nhãn gọn, giữ theme xanh sáng/tối. Việt hóa trạng thái nghiệp vụ và bộ lọc.
+- Link xem sân ngoài của admin dùng trang công khai `/claim/[id]`, không bị guard
+  Player chặn; admin không thấy nút đăng ký/làm chủ sân. Tuyển người thiếu `clubId`
+  quay về CLB, không gọi API với `undefined`.
+- Đã kiểm tra login mới owner/admin trên Android, 14 màn owner và 20 màn admin
+  qua mobile web dùng backend thật, 22 đường dẫn player, bố cục 320/390 px và theme
+  tối. Xem kết quả và giới hạn ở mục 14/12 trong `MOBILE_PARITY_AUDIT.md`.
+- **Còn lỗi backend quan sát được:** `GET /owner-applications/me` của tài khoản
+  Player trả 503 khi thử lại. Mobile hiển thị lỗi tải bằng tiếng Việt và nút thử lại,
+  không báo nhầm chưa có hồ sơ. Backend và ba FE web không chỉnh sửa.
 
 ## Quy ước
 

@@ -14,6 +14,7 @@ import {
   Card,
   EmptyState,
   FormField,
+  LoadingState,
   PageHeader,
   PrimaryButton,
   Screen,
@@ -41,6 +42,8 @@ export function OwnerApplicationsScreen() {
   const { user } = useSession();
   const { run, busy } = useAction();
   const [items, setItems] = useState<OwnerApplication[]>([]);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState('');
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(0);
   const [create, setCreate] = useState(false);
@@ -110,10 +113,18 @@ export function OwnerApplicationsScreen() {
   }, [claim, externalVenues]);
   const load = useCallback(
     async (target = 0) => {
-      const a = await owner.workspace.getApplications(target);
-      setItems(a.result ?? []);
-      setPages(a.meta?.pages ?? 0);
-      setPage(target);
+      setListLoading(true);
+      setListError('');
+      try {
+        const a = await owner.workspace.getApplications(target);
+        setItems(a.result ?? []);
+        setPages(a.meta?.pages ?? 0);
+        setPage(target);
+      } catch {
+        setListError('Dịch vụ hồ sơ đang gián đoạn. Vui lòng bấm Tải lại hồ sơ để thử lại.');
+      } finally {
+        setListLoading(false);
+      }
     },
     [owner],
   );
@@ -388,7 +399,11 @@ export function OwnerApplicationsScreen() {
             loading={busy}
             onPress={() => void run(() => load())}
           />
-          {items.length ? (
+          {listLoading ? (
+            <LoadingState label="Đang tải hồ sơ..." />
+          ) : listError ? (
+            <EmptyState title="Chưa tải được hồ sơ" description={listError} />
+          ) : items.length ? (
             items.map((a) => (
               <Card key={a.ownerApplicationId} style={featureStyles.card}>
                 <Title>{a.businessName}</Title>

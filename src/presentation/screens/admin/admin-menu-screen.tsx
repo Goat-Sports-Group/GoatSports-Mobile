@@ -4,6 +4,44 @@ import { useCallback, useState } from 'react';
 import { Card, EmptyState, PageHeader, PrimaryButton, Screen } from '../../components/ui';
 import { Copy, useAction } from '../../components/feature-ui';
 import { useApplication, useSession } from '../../providers/application-provider';
+import { WorkspaceMenu } from '../../components/workspace-menu';
+import type { AppIconName } from '../../components/app-icon';
+
+const menuGroups: { title: string; entries: [string, AppIconName, string][] }[] = [
+  {
+    title: 'Sân và đặt sân',
+    entries: [
+      ['/dashboard', 'dashboard', 'Số liệu và tình trạng nền tảng'],
+      ['/bookings', 'bookings', 'Lịch đặt sân và trạng thái thanh toán'],
+      ['/platform-venues', 'stadium', 'Cơ sở trong và ngoài hệ thống'],
+      ['/applications', 'document', 'Duyệt hồ sơ đăng ký chủ sân'],
+      ['/platform-reviews', 'star', 'Quản lý đánh giá cơ sở'],
+      ['/platform-finance', 'bank', 'Thu, hoàn tiền và chi trả chủ sân'],
+    ],
+  },
+  {
+    title: 'Cộng đồng',
+    entries: [
+      ['/community-analytics', 'logs', 'Bài viết, tương tác và môn nổi bật'],
+      ['/platform-community', 'trophy', 'Câu lạc bộ và giải đấu'],
+      ['/moderation', 'shield', 'Báo cáo nội dung và khiếu nại'],
+      ['/messages', 'chat', 'Hộp thư hỗ trợ chủ sân'],
+      ['/broadcasts', 'send', 'Thông báo tới người chơi và chủ sân'],
+      ['/notifications', 'notifications', 'Thông báo của bạn'],
+    ],
+  },
+  {
+    title: 'Hệ thống',
+    entries: [
+      ['/users', 'users', 'Tài khoản và quyền truy cập'],
+      ['/account-appeals', 'mail', 'Đọc và xử lý thư khiếu nại tài khoản'],
+      ['/roles', 'shield', 'Nhóm vai trò và quyền hạn'],
+      ['/logs', 'logs', 'Lịch sử hoạt động hệ thống'],
+      ['/system', 'systemTheme', 'Tình trạng dịch vụ và tính năng AI'],
+      ['/assistant-knowledge', 'help', 'Câu hỏi và kiến thức trợ lý AI'],
+    ],
+  },
+];
 
 export function AdminMenuScreen() {
   const router = useRouter();
@@ -48,16 +86,26 @@ export function AdminMenuScreen() {
           description="Liên hệ quản trị viên để được cấp quyền hoặc kích hoạt lại vai trò."
         />
       ) : null}
-      {items.map((item) => (
-        <PrimaryButton
-          key={item.route}
-          label={
-            item.route === '/account-appeals' && unread
-              ? `${item.title} (${unread > 99 ? '99+' : unread})`
-              : item.title
-          }
-          variant="secondary"
-          onPress={() => router.push(item.route)}
+      {menuGroups.map((group) => (
+        <WorkspaceMenu
+          key={group.title}
+          title={group.title}
+          items={group.entries.flatMap(([route, icon, description]) => {
+            const item = items.find((entry) => entry.route === route);
+            return item
+              ? [
+                  {
+                    title:
+                      item.route === '/account-appeals' && unread
+                        ? `${item.title} (${unread > 99 ? '99+' : unread})`
+                        : item.title,
+                    description,
+                    icon,
+                    onPress: () => router.push(item.route),
+                  },
+                ]
+              : [];
+          })}
         />
       ))}
       <PrimaryButton

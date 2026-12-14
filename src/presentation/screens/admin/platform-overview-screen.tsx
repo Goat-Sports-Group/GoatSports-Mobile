@@ -6,7 +6,8 @@ import { Card, PageHeader, PrimaryButton, Screen, SegmentedControl } from '../..
 import { Copy, Title, today } from '../../components/feature-ui';
 import { ConfirmAction, RemoteState, useRemote } from '../../components/remote-data';
 import { useApplication, useSession } from '../../providers/application-provider';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, userRoleLabel } from '../../utils/formatters';
+import { statusLabel } from '../../utils/labels';
 import { useTheme } from '../../theme/theme';
 
 const dateOffset = (date: string, days: number) => {
@@ -148,7 +149,7 @@ export function PlatformOverviewScreen() {
               </View>
               {Object.entries(bookings.data.bookingsByStatus).map(([status, count]) => (
                 <Copy key={status}>
-                  {status}: {count}
+                  {statusLabel(status)}: {count}
                 </Copy>
               ))}
             </Card>
@@ -173,7 +174,7 @@ export function PlatformOverviewScreen() {
             </Copy>
             {Object.entries(users.data.byRole).map(([r, n]) => (
               <Copy key={r}>
-                {r}: {n}
+                {userRoleLabel(r)}: {n}
               </Copy>
             ))}
             <Copy>Đang khóa: {users.data.byStatus.BLOCKED ?? 0}</Copy>
@@ -190,7 +191,7 @@ export function PlatformOverviewScreen() {
             </Copy>
             {Object.entries(community.data.tournamentsByStatus).map(([s, n]) => (
               <Copy key={s}>
-                {s}: {n}
+                {statusLabel(s)}: {n}
               </Copy>
             ))}
           </Card>

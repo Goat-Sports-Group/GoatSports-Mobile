@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { validVenueDate } from '@/application';
 import type { OwnerReview } from '@/application/owner/owner-review';
 import type { OwnerVenueOverview } from '@/application/owner/venue-owner-dashboard';
 import {
@@ -13,6 +14,8 @@ import {
 } from '../../components/ui';
 import { Copy, useFeatureStyles, Title, useAction } from '../../components/feature-ui';
 import { useApplication } from '../../providers/application-provider';
+import { formatDateTime } from '../../utils/formatters';
+import { statusLabel } from '../../utils/labels';
 export function OwnerReviewsScreen() {
   const featureStyles = useFeatureStyles();
 
@@ -33,6 +36,12 @@ export function OwnerReviewsScreen() {
   }, [owner, run]);
   const load = useCallback(
     async (target = 0) => {
+      if (
+        (from && !validVenueDate(from)) ||
+        (to && !validVenueDate(to)) ||
+        (from && to && from > to)
+      )
+        throw new Error('Nhập khoảng ngày hợp lệ.');
       const r = await owner.workspace.getReviews({
         venueId: venueId || undefined,
         rating: rating ? Number(rating) : undefined,
@@ -47,6 +56,16 @@ export function OwnerReviewsScreen() {
       setTotal(r.meta?.total ?? 0);
     },
     [from, owner, rating, to, venueId],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (
+        (!from || validVenueDate(from)) &&
+        (!to || validVenueDate(to)) &&
+        (!from || !to || from <= to)
+      )
+        void run(() => load());
+    }, [from, to, load, run]),
   );
   return (
     <Screen>
@@ -86,7 +105,7 @@ export function OwnerReviewsScreen() {
               {r.venueName} · {r.courtName} · #{r.bookingCode}
             </Copy>
             <Copy>
-              {r.createdAt} · {r.status}
+              {formatDateTime(r.createdAt)} · {statusLabel(r.status)}
             </Copy>
           </Card>
         ))

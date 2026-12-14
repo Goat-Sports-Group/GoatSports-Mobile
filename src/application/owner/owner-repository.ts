@@ -98,6 +98,7 @@ export interface OwnerRepository {
   }>;
   getVenues(): Promise<OwnerVenueOverview[]>;
   getVenue(id: string): Promise<OwnerVenueOverview>;
+  getCourts(venueId: string): Promise<OwnerVenueCourt[]>;
   updateVenue(id: string, request: OwnerVenueUpdate): Promise<OwnerVenueOverview>;
   saveCourt(venueId: string, request: OwnerVenueCourtUpsert, id?: string): Promise<OwnerVenueCourt>;
   activateCourt(id: string, active: boolean): Promise<OwnerVenueCourt>;

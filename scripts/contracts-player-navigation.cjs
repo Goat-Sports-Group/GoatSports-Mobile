@@ -26,7 +26,10 @@ module.exports = async () => {
   let loginTargets = [];
   let privateMounts = 0;
   const provider = { useSession: () => session };
-  const navigation = require('../src/application/navigation.ts');
+  const navigation = {
+    ...require('../src/application/navigation.ts'),
+    ...require('../src/application/workspaces.ts'),
+  };
   const router = {
     Redirect: ({ href }) => {
       redirects.push(href);
@@ -101,6 +104,16 @@ module.exports = async () => {
   session = { ready: true, user: { userId: 'player-one' } };
   assert.match(renderRoute('bookings'), /private booking history/);
   assert.equal(redirects.length, 0);
+  for (const role of ['VENUE_OWNER', 'ADMIN', 'MODERATOR']) {
+    session = { ready: true, user: { userId: 'staff-one', role: { name: role }, permissions: [] } };
+    const before = privateMounts;
+    for (const route of ['home', 'bookings', 'banking', 'community']) {
+      renderRoute(route);
+      assert.deepEqual(redirects, [navigation.workspaceHome(session.user)]);
+      assert.equal(privateMounts, before, `${role} must not mount player ${route}`);
+    }
+  }
+  session = { ready: true, user: { userId: 'player-one' } };
   const mountsBeforeLogout = privateMounts;
   session = { ready: true, user: null };
   assert.match(renderRoute('bookings'), /Sign in required/);
@@ -187,6 +200,21 @@ module.exports = async () => {
       );
     }
   }
+  let scoutingParams = {};
+  const ClubScoutingRoute = loadScreen('src/app/player/club-scouting.tsx', {
+    'expo-router': { ...router, useLocalSearchParams: () => scoutingParams },
+    '@/presentation/screens/client/club-scouting-screen': { ClubScoutingScreen: PrivateScreen },
+  }).default;
+  const beforeScouting = privateMounts;
+  redirects = [];
+  renderToStaticMarkup(React.createElement(ClubScoutingRoute));
+  assert.deepEqual(redirects, ['/player/clubs']);
+  assert.equal(privateMounts, beforeScouting, 'Missing club must not request /clubs/undefined');
+  scoutingParams = { clubId: 'club-one' };
+  assert.match(
+    renderToStaticMarkup(React.createElement(ClubScoutingRoute)),
+    /private booking history/,
+  );
   console.log(
     'Player navigation: guest prompts, pushed sign-in, return paths, and stable navigators passed.',
   );

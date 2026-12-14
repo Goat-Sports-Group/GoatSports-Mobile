@@ -150,11 +150,11 @@ export function LoginScreen({
         <View style={styles.divider} />
       </View>
       <FormField
-        label="Tên đăng nhập"
+        label="Email hoặc tên đăng nhập"
         icon="person"
         value={username}
         onChangeText={setUsername}
-        placeholder="Nhập tên đăng nhập"
+        placeholder="Nhập email hoặc tên đăng nhập"
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="next"

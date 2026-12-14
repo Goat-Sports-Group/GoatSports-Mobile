@@ -25,6 +25,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from './app-icon';
 import { ThemeToggle } from './theme-controls';
 import { publicImageUrl } from '../utils/public-image';
+import { statusLabel } from '../utils/labels';
 import { fonts, radius, shadow, useThemedStyles, type ThemeColors, useTheme } from '../theme/theme';
 
 export function Screen({
@@ -270,7 +271,7 @@ export function StatusBadge({
           tone === 'info' && styles.badgeInfoText,
         ]}
       >
-        {label}
+        {statusLabel(label)}
       </Text>
     </View>
   );
@@ -404,7 +405,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.primary,
       marginBottom: 3,
     },
-    pageTitle: { fontFamily: fonts.extrabold, fontSize: 27, lineHeight: 33, color: colors.text },
+    pageTitle: { fontFamily: fonts.extrabold, fontSize: 24, lineHeight: 31, color: colors.text },
     pageSubtitle: {
       fontFamily: fonts.regular,
       fontSize: 12,
@@ -422,6 +423,7 @@ const createStyles = (colors: ThemeColors) =>
       ...shadow,
     },
     card: {
+      gap: 12,
       backgroundColor: colors.surface,
       borderRadius: radius.lg,
       padding: 16,

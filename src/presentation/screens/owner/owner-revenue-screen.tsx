@@ -19,6 +19,7 @@ import {
 import { Copy, useFeatureStyles, Title, today, useAction } from '../../components/feature-ui';
 import { useApplication } from '../../providers/application-provider';
 import { formatCurrency } from '../../utils/formatters';
+import { statusLabel } from '../../utils/labels';
 import { useTheme } from '../../theme/theme';
 export function OwnerRevenueScreen() {
   const { colors } = useTheme();
@@ -128,7 +129,8 @@ export function OwnerRevenueScreen() {
           {report.paymentStatusBreakdown.map((s) => (
             <Card key={s.status}>
               <Copy>
-                {s.status} · {s.paymentCount} giao dịch · {formatCurrency(s.nominalAmount)}
+                {statusLabel(s.status)} · {s.paymentCount} giao dịch ·{' '}
+                {formatCurrency(s.nominalAmount)}
               </Copy>
             </Card>
           ))}
