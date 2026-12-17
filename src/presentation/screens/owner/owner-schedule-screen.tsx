@@ -27,6 +27,8 @@ import {
   useAction,
 } from '../../components/feature-ui';
 import { useApplication } from '../../providers/application-provider';
+import { DateField } from '../../components/date-field';
+import { TimeField } from '../../components/time-field';
 import { formatCurrency } from '../../utils/formatters';
 import { statusLabel } from '../../utils/labels';
 export function OwnerScheduleScreen() {
@@ -155,8 +157,8 @@ export function OwnerScheduleScreen() {
           { value: 'generate', label: 'Tạo lịch' },
         ]}
       />
-      <FormField label="Từ ngày (YYYY-MM-DD)" value={from} onChangeText={setFrom} />
-      <FormField label="Đến ngày (YYYY-MM-DD)" value={to} onChangeText={setTo} />
+      <DateField label="Từ ngày" value={from} onChange={setFrom} max={to} clearable={false} />
+      <DateField label="Đến ngày" value={to} onChange={setTo} min={from} clearable={false} />
       <PrimaryButton
         label="Tải lại"
         loading={busy}
@@ -311,8 +313,8 @@ export function OwnerScheduleScreen() {
             value: d.value as ScheduleDayOfWeek,
           }))}
         />
-        <FormField label="Bắt đầu (HH:mm)" value={start} onChangeText={setStart} />
-        <FormField label="Kết thúc (HH:mm)" value={end} onChangeText={setEnd} />
+        <TimeField label="Giờ bắt đầu" value={start} onChange={setStart} />
+        <TimeField label="Giờ kết thúc" value={end} onChange={setEnd} />
         <FormField label="Giá / giờ" value={price} onChangeText={setPrice} keyboardType="numeric" />
         <FormField
           label="Giá gốc / giờ"
@@ -320,8 +322,20 @@ export function OwnerScheduleScreen() {
           onChangeText={setBase}
           keyboardType="numeric"
         />
-        <FormField label="Hiệu lực từ" value={effectiveFrom} onChangeText={setEffectiveFrom} />
-        <FormField label="Hiệu lực đến" value={effectiveTo} onChangeText={setEffectiveTo} />
+        <DateField
+          label="Hiệu lực từ"
+          value={effectiveFrom}
+          onChange={setEffectiveFrom}
+          max={effectiveTo}
+          clearable={false}
+        />
+        <DateField
+          label="Hiệu lực đến"
+          value={effectiveTo}
+          onChange={setEffectiveTo}
+          min={effectiveFrom}
+          clearable={false}
+        />
         <PrimaryButton
           label="Lưu quy tắc"
           loading={busy}

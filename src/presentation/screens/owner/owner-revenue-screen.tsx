@@ -17,7 +17,6 @@ import {
 import {
   Card,
   EmptyState,
-  FormField,
   LoadingState,
   PageHeader,
   PrimaryButton,
@@ -29,6 +28,7 @@ import { useApplication } from '../../providers/application-provider';
 import { formatCurrency } from '../../utils/formatters';
 import { statusLabel } from '../../utils/labels';
 import { useTheme } from '../../theme/theme';
+import { DateField } from '../../components/date-field';
 export function OwnerRevenueScreen() {
   const { colors } = useTheme();
   const featureStyles = useFeatureStyles();
@@ -150,18 +150,22 @@ export function OwnerRevenueScreen() {
           ...venues.map((v) => ({ value: v.venueId, label: v.name })),
         ]}
       />
-      <FormField
-        label="Từ ngày (YYYY-MM-DD)"
+      <DateField
+        label="Từ ngày"
         value={from}
-        onChangeText={(value) => {
+        max={to}
+        clearable={false}
+        onChange={(value) => {
           setFrom(value);
           setPreset('custom');
         }}
       />
-      <FormField
-        label="Đến ngày (YYYY-MM-DD)"
+      <DateField
+        label="Đến ngày"
         value={to}
-        onChangeText={(value) => {
+        min={from}
+        clearable={false}
+        onChange={(value) => {
           setTo(value);
           setPreset('custom');
         }}

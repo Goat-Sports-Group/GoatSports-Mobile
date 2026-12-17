@@ -6,6 +6,21 @@
 > route, UI và API liên quan; riêng nhãn `Đã có` không chứng minh mobile đã theo kịp FE.
 > Xem đối chiếu từng nhóm chức năng tại [MOBILE_PARITY_AUDIT.md](./MOBILE_PARITY_AUDIT.md).
 
+## Lịch chọn ngày trên Android — bổ sung 2026-12-17
+
+- Thay ô gõ ngày trong bộ lọc chủ sân/Admin bằng `DateField`: chọn ngày/tháng/năm,
+  Hôm nay, xóa ngày tùy chọn, chặn khoảng ngược; hiển thị DD/MM/YYYY và giữ ISO
+  cho API. Theme xanh sáng/tối, không bật bàn phím khi chọn ngày.
+- Áp dụng cả lịch sử check-in, quy tắc giá, form và lịch giải đấu, bài tuyển người,
+  ngày/giờ hoạt động CLB. Các giờ liên quan có bộ chọn giờ/phút bằng chạm.
+- Ngày lọc đơn Admin ở trước phần báo cáo. Lịch trong bảng lọc/form giữ được bảng
+  đang mở; đóng/Back không chọn ngày mới, ngày bắt buộc không có Xóa.
+- Đã đăng nhập web deploy và đối chiếu Android thật: cùng khoảng 17/12 có 23 đơn
+  chủ sân, 960 đơn Admin; kiểm ngày nhuận, theme tối, min/max, xóa lọc và form lồng.
+  Check/lint/contracts và export Android đạt. Đợt này chỉ tập trung Android.
+
+Chi tiết tại mục đầu [MOBILE_PARITY_AUDIT.md](./MOBILE_PARITY_AUDIT.md).
+
 ## Đối soát vé, đơn Admin và doanh thu — 2026-12-17
 
 Đối chiếu lại source ba FE và web deploy bằng tài khoản demo, không dựa lịch sử

@@ -3,6 +3,45 @@
 Ngày đối chiếu gần nhất: **2026-12-17** (Asia/Saigon). Chỉ sửa `GoatSports-Mobile`.
 Ba FE web và các backend giữ nguyên. Không fetch/pull, commit, push hoặc deploy.
 
+## Chọn ngày bằng lịch trên Android — bổ sung 17/12/2026
+
+Thay các `FormField` nhập ngày bằng `DateField` dùng lịch trong app. Đã đăng nhập
+web deploy để thử lịch ở Đơn đặt sân của chủ sân và Admin trước khi đối chiếu Android.
+Chỉ sửa Mobile; đợt này tập trung **Android**, không kiểm giao diện iOS/mobile web.
+
+| Phạm vi | Thay đổi |
+| --- | --- |
+| Chủ sân | Từ/đến ngày của đơn sân, doanh thu, đánh giá, lịch sân; ngày lịch sử check-in; ngày hiệu lực quy tắc giá; các ngày đăng ký/bắt đầu/kết thúc/xếp sân giải đấu |
+| Admin | Từ/đến ngày của đơn sân, tài chính, bộ lọc người dùng và nhật ký. Ngày lọc đơn đặt lên trước cơ sở/báo cáo để thấy ngay trên điện thoại; nút bộ lọc nhật ký có nhãn truy cập |
+| Người chơi | Ngày chơi của bài tuyển người; ngày và giờ bắt đầu/kết thúc hoạt động CLB tách thành điều khiển chọn, bỏ ô gõ chuỗi ISO |
+| Giờ trong các form liên quan | `TimeField` chọn giờ/phút bằng chạm ở quy tắc giá, giải đấu, bài tuyển người và hoạt động CLB; xác nhận mới cập nhật form, đóng giữ giá trị cũ |
+
+Lịch tuần bắt đầu Thứ hai, có chuyển tháng/chọn tháng/năm, Hôm nay, ngày đang chọn
+và Xóa cho bộ lọc tùy chọn. Ngày bắt buộc không có Xóa. Khóa các ngày ngoài phạm
+vi Từ/Đến; hiển thị **DD/MM/YYYY**, gửi API vẫn **YYYY-MM-DD**. Mở lịch ẩn bàn phím,
+không dùng ô nhập text; giữ theme xanh sáng/tối, nút đóng và Back không thay ngày.
+Không thêm thư viện hay yêu cầu cài lại APK để dùng lịch.
+
+Kiểm chứng:
+
+- **Web deploy và Android + API thật:** khoảng 17–17/12/2026 ở chủ sân cùng trả
+  **23 đơn**; Admin cùng bộ lọc API trả **960 đơn** và Android hiển thị đúng 960.
+  Doanh thu Android áp dụng ngày chọn trả **792.000đ / 23 đơn / 4 đơn đã trả**.
+- Android Expo Go SDK 54: chọn khoảng ngày, xóa hai đầu, Back/đóng, khóa ngày kết
+  thúc trước ngày bắt đầu, chọn năm/tháng và **29/02/2024**, lịch sáng/tối không
+  có `EditText`; kiểm doanh thu, đánh giá, lịch sử check-in, lịch sân, bộ lọc Admin.
+- Lịch lồng trong form quy tắc giá, bộ lọc người dùng và nhật ký đóng về đúng form.
+  Chọn giờ quy tắc **07:01** cập nhật đúng khi bấm Xác nhận giờ. Chỉ sửa bản nháp;
+  không lưu quy tắc/giải/hoạt động hoặc gửi bài thật.
+- `npm run check`, `npm run lint` (0 warning), `npm run test:contracts`,
+  `git diff --check` đạt; `expo export --platform android` thành công.
+  Contract mới kiểm ngày lịch hợp lệ, năm nhuận, thứ tự tuần, min/max và giữ đúng
+  ngày ở Asia/Ho_Chi_Minh, America/Los_Angeles, Pacific/Auckland.
+
+Ảnh, XML Android, kết quả theo ca, baseline web/API và log nằm tại
+`.expo/verification/android-date-picker-2026-12-17/` (gitignored).
+Các kết quả kiểm iOS/mobile web ở những mốc bên dưới là lịch sử của đợt trước.
+
 ## Đối soát vé, chi tiết đơn và doanh thu theo web deploy — 17/12/2026
 
 Đọc lại route, menu, màn hình, DTO/API của Auth, Admin, Client và ghi chú mobile.

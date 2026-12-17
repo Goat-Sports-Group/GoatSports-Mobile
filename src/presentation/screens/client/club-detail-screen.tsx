@@ -15,6 +15,7 @@ import {
   StatusBadge,
 } from '../../components/ui';
 import { ModalPanel } from '../../components/modal-panel';
+import { DateTimeField } from '../../components/date-time-field';
 import {
   Copy,
   useFeatureStyles,
@@ -645,15 +646,15 @@ export function ClubDetailScreen({
               value={activity.description ?? ''}
               onChangeText={(description) => setActivity((a) => (a ? { ...a, description } : a))}
             />
-            <FormField
-              label="Bắt đầu (YYYY-MM-DDTHH:mm)"
+            <DateTimeField
+              label="Bắt đầu"
               value={activity.startAt}
-              onChangeText={(startAt) => setActivity((a) => (a ? { ...a, startAt } : a))}
+              onChange={(startAt) => setActivity((a) => (a ? { ...a, startAt } : a))}
             />
-            <FormField
-              label="Kết thúc (YYYY-MM-DDTHH:mm)"
+            <DateTimeField
+              label="Kết thúc"
               value={activity.endAt}
-              onChangeText={(endAt) => setActivity((a) => (a ? { ...a, endAt } : a))}
+              onChange={(endAt) => setActivity((a) => (a ? { ...a, endAt } : a))}
             />
             <PrimaryButton
               label="Lưu hoạt động"

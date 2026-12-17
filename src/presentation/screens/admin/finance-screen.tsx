@@ -21,6 +21,7 @@ import { ConfirmAction, Pager, RemoteState, useRemote } from '../../components/r
 import { ReportExports } from '../../components/report-exports';
 import { ModalPanel } from '../../components/modal-panel';
 import { useApplication } from '../../providers/application-provider';
+import { DateField } from '../../components/date-field';
 import { formatCurrency } from '../../utils/formatters';
 import { useUserNames } from '../../components/user-directory';
 
@@ -133,8 +134,8 @@ export function FinanceScreen() {
   return (
     <Screen>
       <PageHeader title="Tài chính nền tảng" onBack={() => router.back()} />
-      <FormField label="Từ ngày (YYYY-MM-DD)" value={from} onChangeText={setFrom} />
-      <FormField label="Đến ngày (YYYY-MM-DD)" value={to} onChangeText={setTo} />
+      <DateField label="Từ ngày" value={from} onChange={setFrom} max={to} clearable={false} />
+      <DateField label="Đến ngày" value={to} onChange={setTo} min={from} clearable={false} />
       <SegmentedControl
         value={tab}
         onChange={(v) => {

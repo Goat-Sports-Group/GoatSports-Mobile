@@ -1,5 +1,7 @@
 import type { PostDraft } from '@/application';
 import { FormField, PrimaryButton, SegmentedControl } from './ui';
+import { DateField } from './date-field';
+import { TimeField } from './time-field';
 import { Copy, sportOptions, today } from './feature-ui';
 import { sportFormats } from '@/application/sport-formats';
 import { useCallback, useState } from 'react';
@@ -77,20 +79,21 @@ export function PlayerCallFields({
               ]}
             />
           </RemoteState>
-          <FormField
-            label="Ngày chơi YYYY-MM-DD"
+          <DateField
+            label="Ngày chơi"
             value={value.playDate}
-            onChangeText={(playDate) => onChange({ ...value, playDate })}
+            clearable={false}
+            onChange={(playDate) => onChange({ ...value, playDate })}
           />
-          <FormField
-            label="Bắt đầu HH:mm"
+          <TimeField
+            label="Giờ bắt đầu"
             value={value.startTime}
-            onChangeText={(startTime) => onChange({ ...value, startTime })}
+            onChange={(startTime) => onChange({ ...value, startTime })}
           />
-          <FormField
-            label="Kết thúc HH:mm"
+          <TimeField
+            label="Giờ kết thúc"
             value={value.endTime}
-            onChangeText={(endTime) => onChange({ ...value, endTime })}
+            onChange={(endTime) => onChange({ ...value, endTime })}
           />
           <FormField
             label="Địa điểm"

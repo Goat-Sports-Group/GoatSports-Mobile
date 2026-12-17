@@ -6,7 +6,6 @@ import type { OwnerVenueOverview } from '@/application/owner/venue-owner-dashboa
 import {
   Card,
   EmptyState,
-  FormField,
   PageHeader,
   PrimaryButton,
   Screen,
@@ -14,6 +13,7 @@ import {
 } from '../../components/ui';
 import { Copy, useFeatureStyles, Title, useAction } from '../../components/feature-ui';
 import { useApplication } from '../../providers/application-provider';
+import { DateField } from '../../components/date-field';
 import { formatDateTime } from '../../utils/formatters';
 import { statusLabel } from '../../utils/labels';
 export function OwnerReviewsScreen() {
@@ -90,8 +90,8 @@ export function OwnerReviewsScreen() {
           label: value ? `${value} ★` : 'Tất cả',
         }))}
       />
-      <FormField label="Từ ngày" value={from} onChangeText={setFrom} />
-      <FormField label="Đến ngày" value={to} onChangeText={setTo} />
+      <DateField label="Từ ngày" value={from} onChange={setFrom} max={to || undefined} />
+      <DateField label="Đến ngày" value={to} onChange={setTo} min={from || undefined} />
       <PrimaryButton label="Tìm đánh giá" loading={busy} onPress={() => void run(() => load())} />
       {items.length ? (
         items.map((r) => (

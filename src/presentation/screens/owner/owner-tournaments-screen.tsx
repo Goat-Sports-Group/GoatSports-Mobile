@@ -27,6 +27,8 @@ import {
   StatusBadge,
 } from '../../components/ui';
 import { ModalPanel } from '../../components/modal-panel';
+import { DateField } from '../../components/date-field';
+import { TimeField } from '../../components/time-field';
 import {
   Copy,
   useFeatureStyles,
@@ -310,17 +312,26 @@ export function OwnerTournamentEditScreen() {
               ['registrationCloseDate', 'Đóng đăng ký'],
               ['startDate', 'Bắt đầu giải'],
               ['endDate', 'Kết thúc giải'],
-              ['dailyStartTime', 'Bắt đầu mỗi ngày (HH:mm)'],
-              ['dailyEndTime', 'Kết thúc mỗi ngày (HH:mm)'],
             ] as const
           ).map(([key, label]) => (
-            <FormField
+            <DateField
               key={key}
               label={label}
               value={draft[key]}
-              onChangeText={(text) => setDraft((v) => ({ ...v, [key]: text }))}
+              clearable={false}
+              onChange={(text) => setDraft((v) => ({ ...v, [key]: text }))}
             />
           ))}
+          <TimeField
+            label="Giờ bắt đầu mỗi ngày"
+            value={draft.dailyStartTime}
+            onChange={(dailyStartTime) => setDraft((v) => ({ ...v, dailyStartTime }))}
+          />
+          <TimeField
+            label="Giờ kết thúc mỗi ngày"
+            value={draft.dailyEndTime}
+            onChange={(dailyEndTime) => setDraft((v) => ({ ...v, dailyEndTime }))}
+          />
           <FormField
             label="Nội quy (mỗi dòng một mục)"
             value={draft.rules.join('\n')}
@@ -722,10 +733,11 @@ export function OwnerTournamentDetailScreen() {
             setSlot('');
           }}
         />
-        <FormField
+        <DateField
           label="Ngày thi đấu"
           value={date}
-          onChangeText={(value) => {
+          clearable={false}
+          onChange={(value) => {
             setDate(value);
             setSlots([]);
             setSlot('');

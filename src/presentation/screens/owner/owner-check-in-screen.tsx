@@ -21,6 +21,7 @@ import {
   remainingPaymentReceived,
 } from '@/application/owner/check-in-payment';
 import { BookingQr } from '../../components/booking-qr';
+import { DateField } from '../../components/date-field';
 import { AppIcon } from '../../components/app-icon';
 import { ModalPanel } from '../../components/modal-panel';
 import { OwnerBookingSummary } from '../../components/owner-booking-summary';
@@ -512,14 +513,7 @@ export function OwnerCheckInScreen() {
       ) : (
         <Card style={styles.card}>
           <Title>Lịch sử nhận sân</Title>
-          <FormField
-            label="Ngày nhận sân (YYYY-MM-DD)"
-            value={date}
-            onChangeText={setDate}
-            maxLength={10}
-            placeholder="YYYY-MM-DD"
-            error={!validVenueDate(date) ? 'Nhập ngày hợp lệ theo YYYY-MM-DD.' : undefined}
-          />
+          <DateField label="Ngày nhận sân" value={date} onChange={setDate} clearable={false} />
           <PrimaryButton
             label="Tải lại lịch sử"
             icon="refresh"

@@ -31,6 +31,7 @@ import { useToast } from '../../providers/toast-provider';
 import { fonts, radius, useThemedStyles, type ThemeColors, useTheme } from '../../theme/theme';
 import { formatDate, userDisplayName, userRoleLabel } from '../../utils/formatters';
 import { today } from '../../components/feature-ui';
+import { DateField } from '../../components/date-field';
 
 const emptyNewUser: CreateUserRequest = {
   username: '',
@@ -319,19 +320,23 @@ export function UsersScreen({ onUser }: { onUser: (userId: string) => void }) {
           onChangeText={(fullName) => setFilters((current) => ({ ...current, fullName }))}
           placeholder="Tìm theo họ tên"
         />
-        <FormField
+        <DateField
           label="Từ ngày"
-          icon="calendar"
           value={filters.fromDate ?? ''}
-          onChangeText={(fromDate) => setFilters((current) => ({ ...current, fromDate }))}
-          placeholder="YYYY-MM-DD"
+          max={filters.toDate || undefined}
+          onChange={(fromDate) => {
+            setFilters((current) => ({ ...current, fromDate }));
+            setPage(0);
+          }}
         />
-        <FormField
+        <DateField
           label="Đến ngày"
-          icon="calendar"
           value={filters.toDate ?? ''}
-          onChangeText={(toDate) => setFilters((current) => ({ ...current, toDate }))}
-          placeholder="YYYY-MM-DD"
+          min={filters.fromDate || undefined}
+          onChange={(toDate) => {
+            setFilters((current) => ({ ...current, toDate }));
+            setPage(0);
+          }}
         />
       </ModalPanel>
 

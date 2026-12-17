@@ -20,6 +20,7 @@ import {
   StatusBadge,
 } from '../../components/ui';
 import { useApplication } from '../../providers/application-provider';
+import { DateField } from '../../components/date-field';
 import { useToast } from '../../providers/toast-provider';
 import { fonts, radius, useThemedStyles, type ThemeColors, useTheme } from '../../theme/theme';
 import { auditActionLabel, formatDateTime, serviceLabel } from '../../utils/formatters';
@@ -122,6 +123,8 @@ export function AuditLogsScreen() {
         subtitle={`${total} bản ghi phù hợp`}
         action={
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Bộ lọc nhật ký"
             onPress={() => {
               setDraftFilters(filters);
               setFilterVisible(true);
@@ -337,19 +340,17 @@ export function AuditLogsScreen() {
             }
           />
         </ScrollView>
-        <FormField
+        <DateField
           label="Từ ngày"
-          icon="calendar"
           value={draftFilters.fromDate ?? ''}
-          onChangeText={(fromDate) => setDraftFilters((current) => ({ ...current, fromDate }))}
-          placeholder="YYYY-MM-DD"
+          max={draftFilters.toDate || undefined}
+          onChange={(fromDate) => setDraftFilters((current) => ({ ...current, fromDate }))}
         />
-        <FormField
+        <DateField
           label="Đến ngày"
-          icon="calendar"
           value={draftFilters.toDate ?? ''}
-          onChangeText={(toDate) => setDraftFilters((current) => ({ ...current, toDate }))}
-          placeholder="YYYY-MM-DD"
+          min={draftFilters.fromDate || undefined}
+          onChange={(toDate) => setDraftFilters((current) => ({ ...current, toDate }))}
         />
       </ModalPanel>
     </Screen>

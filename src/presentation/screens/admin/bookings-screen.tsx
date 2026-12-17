@@ -18,6 +18,7 @@ import { ModalPanel } from '../../components/modal-panel';
 import { Copy, Rows, Title, useAction } from '../../components/feature-ui';
 import { OwnerBookingSummary } from '../../components/owner-booking-summary';
 import { BookingQr } from '../../components/booking-qr';
+import { DateField } from '../../components/date-field';
 import { useApplication } from '../../providers/application-provider';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
 import { bookingLabels } from '../client/bookings-screen';
@@ -107,6 +108,24 @@ export function AdminBookingsScreen() {
       />
       {filtersOpen ? (
         <Card>
+          <DateField
+            label="Từ ngày"
+            value={fromDate}
+            max={toDate || undefined}
+            onChange={(v) => {
+              setFrom(v);
+              setPage(0);
+            }}
+          />
+          <DateField
+            label="Đến ngày"
+            value={toDate}
+            min={fromDate || undefined}
+            onChange={(v) => {
+              setTo(v);
+              setPage(0);
+            }}
+          />
           <VenueBookingFilter
             value={venue}
             onChange={(v) => {
@@ -167,22 +186,6 @@ export function AdminBookingsScreen() {
                 label: bookingLabels[value] || value,
               })),
             ]}
-          />
-          <FormField
-            label="Từ ngày YYYY-MM-DD"
-            value={fromDate}
-            onChangeText={(v) => {
-              setFrom(v);
-              setPage(0);
-            }}
-          />
-          <FormField
-            label="Đến ngày YYYY-MM-DD"
-            value={toDate}
-            onChangeText={(v) => {
-              setTo(v);
-              setPage(0);
-            }}
           />
         </Card>
       ) : null}

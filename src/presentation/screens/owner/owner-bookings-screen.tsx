@@ -24,6 +24,7 @@ import { Copy, useFeatureStyles, Title, useAction } from '../../components/featu
 import { useApplication } from '../../providers/application-provider';
 import { OwnerBookingSummary } from '../../components/owner-booking-summary';
 import { BookingQr } from '../../components/booking-qr';
+import { DateField } from '../../components/date-field';
 import { ConfirmAction } from '../../components/remote-data';
 import { formatCurrency } from '../../utils/formatters';
 import { statusLabel, bookingSourceLabel } from '../../utils/labels';
@@ -152,8 +153,8 @@ export function OwnerBookingsScreen() {
               label: value ? statusLabel(value) : 'Tất cả',
             }))}
           />
-          <FormField label="Từ ngày (YYYY-MM-DD)" value={from} onChangeText={setFrom} />
-          <FormField label="Đến ngày (YYYY-MM-DD)" value={to} onChangeText={setTo} />
+          <DateField label="Từ ngày" value={from} onChange={setFrom} max={to || undefined} />
+          <DateField label="Đến ngày" value={to} onChange={setTo} min={from || undefined} />
           <PrimaryButton
             label="Tìm / tải lại"
             loading={busy}
