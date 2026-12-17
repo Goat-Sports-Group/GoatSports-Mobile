@@ -1,10 +1,43 @@
 # GOAT Sports Mobile — Feature Map
 
-> Cập nhật lần cuối: 2026-12-14. Đây là điểm bắt đầu khi đồng bộ tính năng từ
+> Cập nhật lần cuối: 2026-12-17. Đây là điểm bắt đầu khi đồng bộ tính năng từ
 > `GoatSports-Frontend-Auth`, `GoatSports-Frontend-Admin` và `GoatSports-Frontend-Client`.
 > Bảng này ghi nhận trạng thái tại phiên bản đã đối chiếu. Khi FE thay đổi, cần đọc lại
 > route, UI và API liên quan; riêng nhãn `Đã có` không chứng minh mobile đã theo kịp FE.
 > Xem đối chiếu từng nhóm chức năng tại [MOBILE_PARITY_AUDIT.md](./MOBILE_PARITY_AUDIT.md).
+
+## Đối soát vé, đơn Admin và doanh thu — 2026-12-17
+
+Đối chiếu lại source ba FE và web deploy bằng tài khoản demo, không dựa lịch sử
+commit. 1.207 file tham chiếu của ba FE khớp mốc 14/12. Chỉ sửa Mobile.
+
+- Check-in có hai tab Đối soát/Lịch sử; tách Mã đặt sân/Mã QR như web. Kết quả
+  mở bảng Thông tin nhận sân với cơ sở, khung giờ, khách, tổng/cọc/dư nợ và từng
+  giao dịch. Cảnh báo và nút cố định ở cuối bảng, nội dung cuộn trên màn nhỏ.
+- Hết nợ: Xác nhận nhận sân. Còn nợ: Đã thu tiền mặt · Nhận sân / Chuyển khoản
+  payOS. Vé không hợp lệ khóa cả UI/handler; giữ bằng chứng lookup, chặn bấm lặp,
+  hủy QR còn treo trước thu cash, đợi server xác nhận tiền online. Camera/polling
+  dừng khi rời màn/đóng bảng.
+- Đơn hôm nay tải hết trang size 20, cùng thứ tự giờ/sân/mã như web, xem trước 5
+  và mở tất cả theo đúng ngày. Lịch sử tự tải, phân trang, mở chi tiết, dịch nhãn
+  phương thức và tách tải/lỗi/rỗng. Khách vãng lai phát hành vé trước đối soát.
+- Admin dùng đúng DTO đơn của web: khách, tổng/đã thu, cọc/dư nợ, phương thức/ngày/
+  trạng thái thanh toán và QR. Chi tiết chủ sân không thu lại khoản đã thanh toán.
+  Thu gọn bộ lọc/báo cáo ở cả hai danh sách; menu theo nhóm/thứ tự web.
+- Thống kê user Admin lấy từ API tổng hợp như web, không đếm trang đầu; có nhóm
+  Đã khóa. Tìm tên/email/username, về trang đầu, debounce và bỏ phản hồi cũ.
+- Doanh thu tự tải, mặc định trọn tháng và có Hôm nay/Tuần/Tháng/Quý/Năm; tổng
+  xác nhận gồm ròng giải đấu. Xuất dùng bộ lọc đã áp dụng, kiểm ngày và 366 ngày;
+  chi tiết ngày/giờ/giao dịch mở khi cần để gọn trên mobile.
+- Đã rà 14 màn Owner, 20 Admin, 22 Player qua backend thật ở 390 px sáng/320 px
+  tối, 4 form Auth; đối chiếu vé GSVNOHU5 và tổng doanh thu với web deploy.
+  14 ca UI fixture cùng check/lint/contracts đạt, export Android/iOS/web 137 route.
+  Android Expo Go kiểm Admin, nhận sân/lịch sử/thanh toán và kỳ doanh thu chủ sân;
+  đã trả ứng dụng về Tổng quan chủ sân. 3.394 file ngoài Mobile không đổi.
+
+Chi tiết bằng chứng và giới hạn ở đầu [Parity Audit](./MOBILE_PARITY_AUDIT.md).
+`/owner-applications/me` của Player vẫn có lỗi backend 503; Google native vẫn
+theo giới hạn hợp đồng đã ghi trong `docs/google-login-native.md`.
 
 ## Phân quyền và giao diện điện thoại — 2026-12-14
 

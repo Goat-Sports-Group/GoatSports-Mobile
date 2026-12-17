@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { getErrorMessage } from '@/application';
+import {
+  outstandingBookingAmount,
+  pendingRemainingPaymentIds,
+} from '@/application/owner/check-in-payment';
 import { Alert } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import type { OwnerBooking, OwnerBookingStatus } from '@/application/owner/owner-booking';
@@ -17,6 +22,8 @@ import {
 } from '../../components/ui';
 import { Copy, useFeatureStyles, Title, useAction } from '../../components/feature-ui';
 import { useApplication } from '../../providers/application-provider';
+import { OwnerBookingSummary } from '../../components/owner-booking-summary';
+import { BookingQr } from '../../components/booking-qr';
 import { ConfirmAction } from '../../components/remote-data';
 import { formatCurrency } from '../../utils/formatters';
 import { statusLabel, bookingSourceLabel } from '../../utils/labels';
@@ -36,20 +43,28 @@ export function OwnerBookingsScreen() {
   const featureStyles = useFeatureStyles();
 
   const router = useRouter();
-  const params = useLocalSearchParams<{ query?: string; venueId?: string }>();
+  const params = useLocalSearchParams<{
+    query?: string;
+    venueId?: string;
+    fromDate?: string;
+    toDate?: string;
+  }>();
   const { owner } = useApplication();
   const { run, busy } = useAction();
   const [venues, setVenues] = useState<OwnerVenueOverview[]>([]);
   const [venueId, setVenueId] = useState(params.venueId ?? '');
   const [status, setStatus] = useState('');
   const [q, setQ] = useState(params.query ?? '');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useState(params.fromDate ?? '');
+  const [to, setTo] = useState(params.toDate ?? '');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [items, setItems] = useState<OwnerBooking[]>([]);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(0);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const requestVersion = useRef(0);
   const filter = {
     venueId: venueId || undefined,
     status: (status || undefined) as OwnerBookingStatus | undefined,
@@ -59,6 +74,9 @@ export function OwnerBookingsScreen() {
   };
   const load = useCallback(
     async (target = 0) => {
+      const version = ++requestVersion.current;
+      setLoading(true);
+      setError('');
       try {
         const result = await owner.workspace.getBookings({
           venueId: venueId || undefined,
@@ -69,12 +87,16 @@ export function OwnerBookingsScreen() {
           page: target,
           size: 20,
         });
+        if (version !== requestVersion.current) return;
         setItems(result.result ?? []);
         setPages(result.meta?.pages ?? 0);
         setTotal(result.meta?.total ?? 0);
         setPage(target);
+      } catch (e) {
+        if (version === requestVersion.current)
+          setError(getErrorMessage(e, 'Không thể tải đơn đặt sân.'));
       } finally {
-        setLoading(false);
+        if (version === requestVersion.current) setLoading(false);
       }
     },
     [from, owner, q, status, to, venueId],
@@ -83,42 +105,81 @@ export function OwnerBookingsScreen() {
     void run(async () => setVenues(await owner.workspace.getVenues()));
   }, [owner, run]);
   useEffect(() => {
-    void run(() => load());
-  }, [load, run]);
+    setFrom(params.fromDate ?? '');
+    setTo(params.toDate ?? '');
+    setQ(params.query ?? '');
+    setVenueId(params.venueId ?? '');
+  }, [params.fromDate, params.toDate, params.query, params.venueId]);
+  useFocusEffect(
+    useCallback(() => {
+      requestVersion.current++;
+      const timer = setTimeout(() => void load(), 300);
+      return () => {
+        clearTimeout(timer);
+        requestVersion.current++;
+      };
+    }, [load]),
+  );
   return (
     <Screen>
       <PageHeader title="Đơn sân" subtitle={`${total} đơn`} onBack={() => router.back()} />
-      <SegmentedControl
-        value={venueId}
-        onChange={setVenueId}
-        options={[
-          { value: '', label: 'Mọi cơ sở' },
-          ...venues.map((v) => ({ value: v.venueId, label: v.name })),
-        ]}
-      />
-      <SegmentedControl
-        value={status}
-        onChange={setStatus}
-        options={statuses.map((value) => ({ value, label: value ? statusLabel(value) : 'Tất cả' }))}
-      />
       <FormField label="Tên / mã đơn / điện thoại" value={q} onChangeText={setQ} />
-      <FormField label="Từ ngày (YYYY-MM-DD)" value={from} onChangeText={setFrom} />
-      <FormField label="Đến ngày (YYYY-MM-DD)" value={to} onChangeText={setTo} />
-      <PrimaryButton label="Tìm / tải lại" loading={busy} onPress={() => void run(() => load())} />
       <PrimaryButton
-        label="Xem trước báo cáo PDF"
-        loading={busy}
+        label={
+          filtersOpen
+            ? 'Thu gọn bộ lọc và báo cáo'
+            : `Bộ lọc và báo cáo${venueId || status || from || to ? ' · Đang lọc' : ''}`
+        }
+        icon="filter"
         variant="secondary"
-        onPress={() => void run(() => owner.previewReport('bookings', filter))}
+        onPress={() => setFiltersOpen((value) => !value)}
       />
-      <PrimaryButton
-        label="Xuất báo cáo Excel"
-        loading={busy}
-        variant="secondary"
-        onPress={() => void run(() => owner.exportReport('bookings', filter))}
-      />
+      {filtersOpen ? (
+        <Card style={featureStyles.card}>
+          <SegmentedControl
+            value={venueId}
+            onChange={setVenueId}
+            options={[
+              { value: '', label: 'Mọi cơ sở' },
+              ...venues.map((v) => ({ value: v.venueId, label: v.name })),
+            ]}
+          />
+          <SegmentedControl
+            value={status}
+            onChange={setStatus}
+            options={statuses.map((value) => ({
+              value,
+              label: value ? statusLabel(value) : 'Tất cả',
+            }))}
+          />
+          <FormField label="Từ ngày (YYYY-MM-DD)" value={from} onChangeText={setFrom} />
+          <FormField label="Đến ngày (YYYY-MM-DD)" value={to} onChangeText={setTo} />
+          <PrimaryButton
+            label="Tìm / tải lại"
+            loading={busy}
+            onPress={() => void run(() => load())}
+          />
+          <PrimaryButton
+            label="Xem trước báo cáo PDF"
+            loading={busy}
+            variant="secondary"
+            onPress={() => void run(() => owner.previewReport('bookings', filter))}
+          />
+          <PrimaryButton
+            label="Xuất báo cáo Excel"
+            loading={busy}
+            variant="secondary"
+            onPress={() => void run(() => owner.exportReport('bookings', filter))}
+          />
+        </Card>
+      ) : null}
       {loading ? (
         <LoadingState />
+      ) : error ? (
+        <>
+          <EmptyState title="Chưa tải được đơn đặt sân" description={error} />
+          <PrimaryButton label="Thử lại" variant="secondary" onPress={() => void load()} />
+        </>
       ) : items.length ? (
         items.map((b) => (
           <Card key={b.bookingId} style={featureStyles.card}>
@@ -202,37 +263,24 @@ export function OwnerBookingDetailScreen() {
       ) : (
         <>
           <Card style={featureStyles.card}>
-            <Title>
-              {item.venueName} · {item.courtName}
-            </Title>
-            <StatusBadge label={item.status} />
-            <Copy>
-              {item.playDate} · {item.startTime}–{item.endTime}
-            </Copy>
-            <Copy>
-              {item.customerName || item.walkInCustomerName || 'Khách đặt sân'}{' '}
-              {item.customerPhone || item.walkInCustomerPhone}
-            </Copy>
-            <Copy>
-              Tổng {formatCurrency(item.totalPrice)} · Còn lại{' '}
-              {formatCurrency(item.remainingAmount)}
-            </Copy>
+            <OwnerBookingSummary booking={item} detailedPayments />
           </Card>
+          {item.qrCode ? <BookingQr value={item.qrCode} code={item.bookingCode} /> : null}
           {item.allowedTransitions?.map((status) => (
             <PrimaryButton
               key={status}
-              label={`Chuyển ${status}`}
+              label={`Chuyển sang ${statusLabel(status).toLowerCase()}`}
               variant={status === 'CANCELLED' ? 'danger' : 'secondary'}
               disabled={busy}
               onPress={() =>
-                confirm(`Chuyển đơn sang ${status}`, async () => {
+                confirm(`Chuyển đơn sang ${statusLabel(status).toLowerCase()}`, async () => {
                   await owner.workspace.changeBookingStatus(id, status);
                   await load();
                 })
               }
             />
           ))}
-          {item.remainingAmount > 0 &&
+          {outstandingBookingAmount(item) > 0 &&
           ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(item.status) ? (
             <>
               <PrimaryButton
@@ -240,6 +288,13 @@ export function OwnerBookingDetailScreen() {
                 disabled={busy}
                 onPress={() =>
                   confirm('Xác nhận đã nhận tiền mặt', async () => {
+                    const current = await owner.workspace.getBooking(id);
+                    if (outstandingBookingAmount(current) <= 0) {
+                      await load();
+                      return;
+                    }
+                    for (const paymentId of pendingRemainingPaymentIds(current))
+                      await clientFeatures.cancelPayment(paymentId);
                     await owner.workspace.collectPayment(id, 'CASH');
                     await load();
                   })
@@ -343,14 +398,6 @@ export function OwnerBookingDetailScreen() {
               ) : null}
             </Card>
           ) : null}
-          <Title>Thanh toán</Title>
-          {item.payments?.map((p) => (
-            <Card key={p.paymentId}>
-              <Copy>
-                {p.purpose} · {formatCurrency(p.amount)} · {p.status}
-              </Copy>
-            </Card>
-          ))}
           <PrimaryButton
             label="Xem trước hóa đơn PDF"
             loading={busy}

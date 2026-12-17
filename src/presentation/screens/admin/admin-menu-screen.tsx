@@ -9,15 +9,21 @@ import type { AppIconName } from '../../components/app-icon';
 
 const menuGroups: { title: string; entries: [string, AppIconName, string][] }[] = [
   {
+    title: 'Tổng quan',
+    entries: [['/dashboard', 'dashboard', 'Số liệu và tình trạng nền tảng']],
+  },
+  {
     title: 'Sân và đặt sân',
     entries: [
-      ['/dashboard', 'dashboard', 'Số liệu và tình trạng nền tảng'],
       ['/bookings', 'bookings', 'Lịch đặt sân và trạng thái thanh toán'],
       ['/platform-venues', 'stadium', 'Cơ sở trong và ngoài hệ thống'],
       ['/applications', 'document', 'Duyệt hồ sơ đăng ký chủ sân'],
       ['/platform-reviews', 'star', 'Quản lý đánh giá cơ sở'],
-      ['/platform-finance', 'bank', 'Thu, hoàn tiền và chi trả chủ sân'],
     ],
+  },
+  {
+    title: 'Tài chính',
+    entries: [['/platform-finance', 'bank', 'Thu, hoàn tiền và chi trả chủ sân']],
   },
   {
     title: 'Cộng đồng',

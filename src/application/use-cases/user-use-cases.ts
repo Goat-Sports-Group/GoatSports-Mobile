@@ -25,6 +25,12 @@ export class UserUseCases {
 
   getUsers(page: number, size: number, filters: UserFilters = {}): Promise<PageResult<User>> {
     const parts: string[] = [];
+    if (filters.keyword?.trim()) {
+      const value = escapeRsql(filters.keyword.trim());
+      parts.push(
+        `(${['fullName', 'email', 'username'].map((field) => `${field} ~~ '*${value}*'`).join(' or ')})`,
+      );
+    }
     if (filters.status) parts.push(`status : '${escapeRsql(filters.status)}'`);
     if (filters.email?.trim()) parts.push(`email ~~ '*${escapeRsql(filters.email.trim())}*'`);
     if (filters.fullName?.trim())

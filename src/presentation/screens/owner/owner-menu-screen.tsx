@@ -21,6 +21,12 @@ export function OwnerMenuScreen() {
         title="Không gian làm việc"
         items={[
           {
+            title: 'Tổng quan',
+            description: 'Số liệu và tình trạng sân trong ngày',
+            icon: 'dashboard',
+            onPress: () => router.push('/owner'),
+          },
+          {
             title: 'Tin nhắn',
             description: 'Khách hàng và hỗ trợ GOAT Sports',
             icon: 'chat',
@@ -31,12 +37,6 @@ export function OwnerMenuScreen() {
             description: 'Tạo và theo dõi hồ sơ chủ sân',
             icon: 'document',
             onPress: () => router.push('/owner/applications'),
-          },
-          {
-            title: 'Thông báo',
-            description: 'Đặt sân, thanh toán và hoạt động mới',
-            icon: 'notifications',
-            onPress: () => router.push('/owner/notifications'),
           },
         ]}
       />
@@ -51,9 +51,27 @@ export function OwnerMenuScreen() {
           },
           {
             title: 'Sân thi đấu',
-            description: 'Sân con, lịch và bảng giá',
+            description: 'Quản lý sân con và trạng thái vận hành',
             icon: 'stadium',
             onPress: () => router.push('/owner/courts'),
+          },
+          {
+            title: 'Lịch và bảng giá',
+            description: 'Khung giờ và quy tắc giá theo sân',
+            icon: 'calendar',
+            onPress: () => router.push('/owner/courts'),
+          },
+          {
+            title: 'Đơn đặt sân',
+            description: 'Theo dõi đơn và thanh toán của khách',
+            icon: 'bookings',
+            onPress: () => router.push('/owner/bookings'),
+          },
+          {
+            title: 'Check-in khách',
+            description: 'Đối soát vé và xác nhận nhận sân',
+            icon: 'verified',
+            onPress: () => router.push('/owner/check-in'),
           },
           {
             title: 'Giải đấu',
@@ -83,6 +101,12 @@ export function OwnerMenuScreen() {
             description: 'Xem và trả lời đánh giá khách hàng',
             icon: 'star',
             onPress: () => router.push('/owner/reviews'),
+          },
+          {
+            title: 'Thông báo',
+            description: 'Đặt sân, thanh toán và hoạt động mới',
+            icon: 'notifications',
+            onPress: () => router.push('/owner/notifications'),
           },
           {
             title: 'Báo cáo và dự báo',

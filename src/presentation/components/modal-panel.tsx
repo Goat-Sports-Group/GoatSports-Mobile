@@ -130,8 +130,8 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 3,
     },
     closeButton: {
-      width: 38,
-      height: 38,
+      width: 44,
+      height: 44,
       borderRadius: 13,
       backgroundColor: colors.surface,
       alignItems: 'center',

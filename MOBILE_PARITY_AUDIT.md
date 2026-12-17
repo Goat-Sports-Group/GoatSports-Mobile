@@ -1,7 +1,82 @@
 # Đối chiếu ba FE với GoatSports-Mobile
 
-Ngày đối chiếu gần nhất: **2026-12-14** (Asia/Saigon). Chỉ sửa `GoatSports-Mobile`.
+Ngày đối chiếu gần nhất: **2026-12-17** (Asia/Saigon). Chỉ sửa `GoatSports-Mobile`.
 Ba FE web và các backend giữ nguyên. Không fetch/pull, commit, push hoặc deploy.
+
+## Đối soát vé, chi tiết đơn và doanh thu theo web deploy — 17/12/2026
+
+Đọc lại route, menu, màn hình, DTO/API của Auth, Admin, Client và ghi chú mobile.
+So nội dung SHA-256 với bản tham chiếu 14/12: **Auth 130, Admin 560, Client 517
+file đều khớp** (gồm các file ngoài source trong baseline). Không suy luận từ lịch
+sử commit. Tài khoản demo lấy từ MD người dùng gửi; không lưu mật khẩu, cookie
+hoặc token vào source/báo cáo/fixture.
+
+| Khoảng lệch xác nhận | Sửa chỉ trong Mobile |
+| --- | --- |
+| Check-in gộp QR/mã vé và khách vãng lai thành ba tab khác web | Hai tab Đối soát/Lịch sử; trong Đối soát có Mã đặt sân/Mã QR, hướng dẫn và nút Tra cứu/Mở máy quay. Khách vãng lai giữ ở một bảng riêng mở từ Đơn hôm nay |
+| Kết quả tra cứu nằm trong trang, thiếu cơ sở và bảng tiền | Bảng Thông tin nhận sân: điều kiện nhận, mã, khách/điện thoại, sân/cơ sở/ngày/giờ, tổng tiền/cọc/còn chưa thanh toán, từng giao dịch và trạng thái tiếng Việt |
+| Hiện lựa chọn Không thu/Tiền mặt/Online cho cả vé đã dùng hoặc chưa trả đủ | Không còn chọn Không thu khi còn nợ. Hai nút Đã thu tiền mặt · Nhận sân / Chuyển khoản payOS; hết nợ mới có Xác nhận nhận sân. Vé không hợp lệ khóa cả tác vụ UI và handler |
+| Lý do khóa nút bị khuất khi màn hẹp | Cảnh báo và nút cố định ở cuối bảng; phần thông tin cuộn riêng. Nút đóng 44 px, giữ theme xanh sáng/tối và safe area |
+| Thiếu đơn hôm nay; giữ thứ tự API thay vì giờ chơi | Tải toàn bộ trang, size 20; xếp theo giờ bắt đầu, tên sân tiếng Việt, mã đơn đúng web; xem trước 5 đơn, mở chi tiết và danh sách cùng ngày |
+| Lịch sử phải bấm tải, hiện mã kỹ thuật và không mở được đơn | Tự tải khi mở/đổi ngày/focus, tên khách/sân/giờ/phương thức/tiền đã thu, phân trang và mở chi tiết; tách tải/lỗi/rỗng, có thử lại |
+| Chưa giữ bằng chứng của lần lookup, có thể tạo QR lặp khi bấm nhanh | Lưu phương thức/mã cùng kết quả; bỏ phản hồi lookup cũ; chặn tạo QR và xác nhận trùng. Camera dừng khi đổi tab/rời màn, polling dừng khi đóng bảng/rời màn |
+| Admin dùng DTO đơn của Player, bỏ thông tin giao dịch | Dùng đúng OwnerBooking như web Admin; danh sách có khách/điện thoại/tổng/đã thu; chi tiết có tiền cọc, dư nợ thực, phương thức/ngày/trạng thái từng giao dịch và QR |
+| Thống kê Người dùng đếm trang đầu; tìm kiếm chỉ theo họ tên | Dùng GET admin/stats/users như web, không xin 1.000 user để đếm; thêm Đã khóa và xếp 2 cột trên màn hẹp. Tìm cả fullName/email/username, debounce, về trang đầu và bỏ phản hồi cũ; nhãn Bộ lọc/Thêm người dùng rõ cho trình đọc màn hình |
+| Chi tiết đơn chủ sân hiện khoản còn lại danh nghĩa dù đã trả | Tách khoản phải thu khỏi remainingAmount danh nghĩa; không hiện thu lại tiền cho đơn đã thanh toán. Thu tiền mặt tải lại đơn và hủy QR khoản còn lại đang chờ trước khi thu |
+| Bộ lọc/báo cáo đẩy danh sách đơn xuống quá xa | Tìm mã/khách ở trên; mở/thu gọn bộ lọc và báo cáo, báo rõ khi đang lọc; bảo vệ phản hồi cũ và tải lại khi focus |
+| Menu chưa theo đủ nhóm/thứ tự web | Admin tách Tổng quan / Sân và đặt sân / Tài chính / Cộng đồng / Hệ thống. Menu chủ sân bổ sung lối trực tiếp tới lịch/giá, đơn sân, check-in; giữ 5 tab chính |
+| Doanh thu mở ra trống, mặc định chỉ tới hôm nay, tổng không gồm giải | Tự tải khi mở/focus; kỳ Hôm nay/Tuần/Tháng/Quý/Năm theo web, mặc định trọn tháng. Tổng xác nhận = tiền sân + phần ròng của giải; các chỉ tiêu giải hiển thị riêng |
+| Sửa bộ lọc báo cáo rồi xuất làm lệch dữ liệu đang xem | Giữ bộ lọc đã áp dụng cho tiêu đề và xuất PDF/Excel; kiểm ngày lịch thật và giới hạn 366 ngày; lỗi số liệu phụ hiện riêng; các bảng theo ngày/giờ/giao dịch mở khi cần để gọn trên điện thoại |
+
+Kiểm chứng bằng tài khoản demo và API HTTPS thật:
+
+- Chrome web deploy: **13 màn Owner, 18 Admin, 14 Client**. Mobile web: **14
+  Owner, 20 Admin, 22 Player**, mỗi nhóm ở 390 px sáng và 320 px tối; 4 form Auth.
+  Ghi lại từng route, lỗi JS/HTTP, tràn ngang và ảnh; không xem số đếm route là
+  kiểm thử đầy đủ mọi thao tác ghi trong màn đó.
+- Bundle mobile được phục vụ từ file cục bộ trong origin hợp lệ bằng Playwright;
+  **API và cookie thật, không mock HTTP** trong lượt tour này. Các ca ghi như thu
+  tiền/check-in/tạo khách vãng lai được kiểm riêng bằng fixture, không ghi vào
+  dữ liệu demo đang deploy.
+- Vé **GSVNOHU5**: web và mobile đều tổng **450.000đ**, cọc **135.000đ**, khoản còn
+  lại **315.000đ** đã thu; dư nợ **0đ**, hai giao dịch Thành công, vé đã dùng và
+  nút nhận sân bị khóa. Lịch sử thật có tên khách, phương thức, thời gian và khoản
+  thu 315.000đ. Cùng **23 đơn hôm nay**, 5 đơn đầu xếp đúng web.
+- Kỳ **01–31/12/2026**, tất cả cơ sở: web/mobile cùng tiền sân **6.816.000đ**,
+  ròng giải **−10.100.000đ**, tổng xác nhận **−3.284.000đ**. Không thay số liệu để
+  che khoản ròng âm. Tài khoản bị khóa mở đúng form khiếu nại trên web và mobile;
+  không gửi khiếu nại thật.
+- **14/14 ca UI fixture**: vé đã dùng/320 px tối, vé không hợp lệ còn nợ, xác nhận
+  một lần kèm bằng chứng, hủy QR trước thu tiền mặt, lỗi hủy chặn nhận sân, payOS
+  đợi server, đóng bảng dừng xác nhận, lịch sử/tải lại/phân trang/mở đơn, khách
+  vãng lai phát hành vé trước check-in, chi tiết Admin, kỳ/tổng doanh thu/ngày lỗi,
+  thống kê user từ server và tìm cả tên/email/username ở 320 px tối.
+  Có stub camera worker/WebSocket; không coi đây là kiểm camera thật.
+- `npm run check`, `npm run lint` (0 warning), `npm run test:contracts`,
+  `git diff --check` đạt. Export Android/iOS/web **137 static route**; hash source
+  không đổi trong lúc export. Contract bổ sung kiểm khoản phải thu/vé dùng rồi,
+  phân trang/thứ tự, kỳ tuần/quý/năm nhuận và ngày không hợp lệ.
+- Android Emulator / Expo Go SDK 54 với source hiện tại: đăng nhập Admin, xem
+  Tổng quan/Tài khoản/Hồ sơ/Đơn sân/Quản trị và thanh toán của vé GSVNOHU5; đăng
+  xuất rồi đăng nhập chủ sân, kiểm bảng nhận sân/cảnh báo/nút khóa, cuộn tới hai
+  giao dịch, lịch sử, các tab và doanh thu tháng/Hôm nay. Để lại ứng dụng ở Tổng
+  quan chủ sân. Không thay APK, không dùng fixture trong lượt native này.
+- Thống kê user thật trên web/mobile: tổng **356**, ACTIVE **347**, PENDING **0**,
+  BLOCKED **2**; giữ nhóm trạng thái của API, không suy ra nhóm còn lại bằng phép
+  trừ. Tìm email chủ sân trả 1 người; số tổng trên các ô vẫn là toàn hệ thống.
+
+Giới hạn: Player `GET /owner-applications/me` vẫn trả **503** ở cả hai kích cỡ;
+UI có lỗi/thử lại, backend giữ nguyên. 401 của khách trên `/auth/me`/refresh và
+phản hồi tài khoản bị khóa là kết quả mong đợi. Google native vẫn cần hợp đồng
+chuyển phiên backend như [ghi chú hiện có](./docs/google-login-native.md).
+Không chuyển tiền, check-in mới, gửi tin nhắn/thông báo, duyệt/khóa/xóa dữ liệu
+thật; iOS chỉ kiểm bundle, không khẳng định đã kiểm QR vật lý.
+
+Artifacts gitignored: `.expo/verification/mobile-parity-2026-12-17/` có ảnh và
+kết quả tour, `fe-content-comparison.json`, `release-source-hashes.json`,
+`release-export.log`, `outside-mobile-unchanged.json`, `ui/results.json` và log
+từng ca fixture. Snapshot trước/sau xác nhận **3.394 file trong 12 thư mục ngoài
+Mobile không đổi**, không thêm file, Git status giữ nguyên.
 
 ## Phân quyền, từng tab và bố cục mobile — 14/12/2026
 

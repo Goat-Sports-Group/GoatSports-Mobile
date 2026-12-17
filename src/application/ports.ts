@@ -154,6 +154,6 @@ export interface BookingRepository {
     toDate?: string;
     page: number;
     size: number;
-  }): Promise<PageResult<import('@/domain').Booking>>;
-  getAdminBooking(id: string): Promise<import('@/domain').Booking>;
+  }): Promise<PageResult<import('./owner/owner-booking').OwnerBooking>>;
+  getAdminBooking(id: string): Promise<import('./owner/owner-booking').OwnerBooking>;
 }

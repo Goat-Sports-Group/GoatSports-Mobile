@@ -1,7 +1,6 @@
 import {
   Gender,
   accountStatusLabel,
-  isDeletingAccount,
   getErrorMessage,
   isVerifiedStatus,
   passwordStrength,
@@ -9,7 +8,8 @@ import {
   type User,
   type UserFilters,
 } from '@/application';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppIcon } from '../../components/app-icon';
 import { ModalPanel } from '../../components/modal-panel';
@@ -30,6 +30,7 @@ import { useApplication } from '../../providers/application-provider';
 import { useToast } from '../../providers/toast-provider';
 import { fonts, radius, useThemedStyles, type ThemeColors, useTheme } from '../../theme/theme';
 import { formatDate, userDisplayName, userRoleLabel } from '../../utils/formatters';
+import { today } from '../../components/feature-ui';
 
 const emptyNewUser: CreateUserRequest = {
   username: '',
@@ -43,7 +44,7 @@ export function UsersScreen({ onUser }: { onUser: (userId: string) => void }) {
   const { colors } = useTheme();
   const styles = useStyles();
 
-  const { users: userUseCases } = useApplication();
+  const { users: userUseCases, operations } = useApplication();
   const { showToast } = useToast();
   const [items, setItems] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,43 +56,67 @@ export function UsersScreen({ onUser }: { onUser: (userId: string) => void }) {
   const [createVisible, setCreateVisible] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newUser, setNewUser] = useState<CreateUserRequest>(emptyNewUser);
-  const [stats, setStats] = useState({ total: 0, verified: 0, unverified: 0 });
+  const [stats, setStats] = useState<{
+    total: number;
+    verified: number;
+    unverified: number;
+    blocked: number;
+  } | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const requestVersion = useRef(0);
   const pageSize = 10;
 
   const load = useCallback(async () => {
+    const version = ++requestVersion.current;
     setLoading(true);
+    setLoadError('');
     try {
-      const [response, all] = await Promise.all([
-        userUseCases.getUsers(page, pageSize, {
-          ...filters,
-          fullName: search || filters.fullName,
-        }),
-        userUseCases.getUsers(0, 1000),
-      ]);
+      const response = await userUseCases.getUsers(page, pageSize, {
+        ...filters,
+        keyword: search,
+      });
+      if (version !== requestVersion.current) return;
       setItems(response.result);
       setTotal(response.meta?.total ?? response.result.length);
-      const verified = all.result.filter((user) => isVerifiedStatus(user.status)).length;
-      const unverified = all.result.filter(
-        (user) => !isVerifiedStatus(user.status) && !isDeletingAccount(user.status),
-      ).length;
-      setStats({
-        total: all.meta?.total ?? all.result.length,
-        verified,
-        unverified,
-      });
     } catch (error) {
-      showToast(getErrorMessage(error, 'Không thể tải danh sách thành viên.'), 'error');
+      if (version === requestVersion.current)
+        setLoadError(getErrorMessage(error, 'Không thể tải danh sách thành viên.'));
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
-  }, [filters, page, search, showToast, userUseCases]);
+  }, [filters, page, search, userUseCases]);
+  const loadStats = useCallback(async () => {
+    try {
+      const day = today();
+      const counts = await operations.workspace.userStats(day, day);
+      setStats({
+        total: counts.total,
+        verified: counts.byStatus.ACTIVE ?? 0,
+        unverified: counts.byStatus.PENDING ?? 0,
+        blocked: counts.byStatus.BLOCKED ?? 0,
+      });
+    } catch {
+      setStats(null);
+    }
+  }, [operations]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadStats();
+    }, [loadStats]),
+  );
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void load();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      requestVersion.current++;
+      const timer = setTimeout(() => {
+        void load();
+      }, 300);
+      return () => {
+        clearTimeout(timer);
+        requestVersion.current++;
+      };
+    }, [load]),
+  );
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const strength = useMemo(() => passwordStrength(newUser.password), [newUser.password]);
 
@@ -104,6 +129,7 @@ export function UsersScreen({ onUser }: { onUser: (userId: string) => void }) {
       setNewUser(emptyNewUser);
       setPage(0);
       await load();
+      await loadStats();
     } catch (error) {
       showToast(getErrorMessage(error, 'Tạo tài khoản thất bại.'), 'error');
     } finally {
@@ -120,7 +146,12 @@ export function UsersScreen({ onUser }: { onUser: (userId: string) => void }) {
         title="Người dùng"
         subtitle={`${total} tài khoản trong hệ thống`}
         action={
-          <Pressable onPress={() => setCreateVisible(true)} style={styles.addButton}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Thêm người dùng"
+            onPress={() => setCreateVisible(true)}
+            style={styles.addButton}
+          >
             <AppIcon name="add" color={colors.white} size={23} />
           </Pressable>
         }
@@ -128,17 +159,18 @@ export function UsersScreen({ onUser }: { onUser: (userId: string) => void }) {
 
       <View style={styles.statsRow}>
         {[
-          { label: 'Tổng', value: stats.total, color: colors.info },
+          { label: 'Tổng', value: stats?.total ?? '—', color: colors.info },
           {
             label: 'Đã xác thực',
-            value: stats.verified,
+            value: stats?.verified ?? '—',
             color: colors.primary,
           },
           {
             label: 'Chưa xác thực',
-            value: stats.unverified,
+            value: stats?.unverified ?? '—',
             color: colors.warning,
           },
+          { label: 'Đã khóa', value: stats?.blocked ?? '—', color: colors.danger },
         ].map((stat) => (
           <Card key={stat.label} style={styles.statCard}>
             <Text style={[styles.statValue, { color: stat.color }]}>{stat.value}</Text>
@@ -148,8 +180,12 @@ export function UsersScreen({ onUser }: { onUser: (userId: string) => void }) {
       </View>
 
       <SearchBar
+        placeholder="Tên, email hoặc username"
         value={search}
-        onChangeText={setSearch}
+        onChangeText={(value) => {
+          setSearch(value);
+          setPage(0);
+        }}
         onSubmit={() => {
           setPage(0);
           void load();
@@ -159,6 +195,15 @@ export function UsersScreen({ onUser }: { onUser: (userId: string) => void }) {
 
       {loading ? (
         <LoadingState />
+      ) : loadError ? (
+        <>
+          <EmptyState title="Chưa tải được người dùng" description={loadError} />
+          <PrimaryButton
+            label="Thử lại danh sách"
+            variant="secondary"
+            onPress={() => void load()}
+          />
+        </>
       ) : items.length === 0 ? (
         <EmptyState
           title="Không tìm thấy người dùng"
@@ -363,9 +408,10 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    statsRow: { flexDirection: 'row', gap: 8 },
+    statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     statCard: {
       flex: 1,
+      flexBasis: '45%',
       padding: 11,
       minHeight: 86,
       justifyContent: 'center',

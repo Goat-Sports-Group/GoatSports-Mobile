@@ -7,11 +7,13 @@ export function SearchBar({
   onChangeText,
   onSubmit,
   onFilter,
+  placeholder = 'Tìm kiếm...',
 }: {
   value: string;
   onChangeText: (value: string) => void;
   onSubmit: () => void;
   onFilter?: () => void;
+  placeholder?: string;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -21,17 +23,23 @@ export function SearchBar({
       <View style={styles.searchWrap}>
         <AppIcon name="search" color={colors.textMuted} size={20} />
         <TextInput
+          accessibilityLabel="Tìm kiếm"
           value={value}
           onChangeText={onChangeText}
           onSubmitEditing={onSubmit}
           returnKeyType="search"
-          placeholder="Tìm kiếm..."
+          placeholder={placeholder}
           placeholderTextColor="#8D9A94"
           style={styles.input}
         />
       </View>
       {onFilter ? (
-        <Pressable onPress={onFilter} style={styles.filterButton}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Bộ lọc"
+          onPress={onFilter}
+          style={styles.filterButton}
+        >
           <AppIcon name="filter" color={colors.primary} size={21} />
         </Pressable>
       ) : null}

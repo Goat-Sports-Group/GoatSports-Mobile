@@ -52,6 +52,8 @@ const sports: Record<string, string> = {
 export const sportLabel = (sport: string) => sports[sport] ?? sport;
 export const bookingSourceLabel = (source: string) =>
   ({
+    DIRECT: 'Đặt trực tuyến',
+    AI_MATCHMAKING: 'Ghép trận',
     ONLINE: 'Đặt trực tuyến',
     WALK_IN: 'Khách vãng lai',
     TOURNAMENT: 'Giải đấu',

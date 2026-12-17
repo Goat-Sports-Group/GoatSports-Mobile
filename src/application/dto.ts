@@ -71,6 +71,7 @@ export interface RoleUpdateRequest {
 }
 
 export interface UserFilters {
+  keyword?: string;
   status?: string;
   email?: string;
   fullName?: string;

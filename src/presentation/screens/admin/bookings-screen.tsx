@@ -1,10 +1,13 @@
-import { BookingStatus, type Booking } from '@/application';
-import { useCallback, useEffect, useState } from 'react';
+import { BookingStatus, getErrorMessage } from '@/application';
+import type { OwnerBooking } from '@/application/owner/owner-booking';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Pressable } from 'react-native';
 import {
   Card,
   EmptyState,
   FormField,
+  LoadingState,
   PageHeader,
   PrimaryButton,
   Screen,
@@ -13,9 +16,12 @@ import {
 } from '../../components/ui';
 import { ModalPanel } from '../../components/modal-panel';
 import { Copy, Rows, Title, useAction } from '../../components/feature-ui';
+import { OwnerBookingSummary } from '../../components/owner-booking-summary';
+import { BookingQr } from '../../components/booking-qr';
 import { useApplication } from '../../providers/application-provider';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
-import { bookingLabels, bookingTone } from '../client/bookings-screen';
+import { bookingLabels } from '../client/bookings-screen';
+import { statusLabel } from '../../utils/labels';
 import type { OwnerVenueOverview } from '@/application/owner/venue-owner-dashboard';
 import { VenueBookingFilter } from '../../components/venue-booking-filter';
 import { ReportExports } from '../../components/report-exports';
@@ -31,94 +37,56 @@ export function AdminBookingsScreen() {
   const [revision, setRevision] = useState(0);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(0);
-  const [items, setItems] = useState<Booking[]>([]);
-  const [selected, setSelected] = useState<Booking | null>(null);
+  const [total, setTotal] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const requestVersion = useRef(0);
+  const [items, setItems] = useState<OwnerBooking[]>([]);
+  const [selected, setSelected] = useState<OwnerBooking | null>(null);
   const load = useCallback(
     () =>
       run(async () => {
-        const r = await bookings.getAdminHistory({
-          venueId: venue?.venueId,
-          venueCourtId: courtId || undefined,
-          status: status === 'ALL' ? undefined : status,
-          query,
-          fromDate,
-          toDate,
-          page,
-          size: 20,
-        });
-        setItems(r.result);
-        setPages(r.meta.pages);
+        const version = ++requestVersion.current;
+        setLoading(true);
+        setError('');
+        try {
+          const r = await bookings.getAdminHistory({
+            venueId: venue?.venueId,
+            venueCourtId: courtId || undefined,
+            status: status === 'ALL' ? undefined : status,
+            query,
+            fromDate,
+            toDate,
+            page,
+            size: 20,
+          });
+          if (version !== requestVersion.current) return;
+          setItems(r.result);
+          setPages(r.meta.pages);
+          setTotal(r.meta.total);
+        } catch (e) {
+          if (version === requestVersion.current)
+            setError(getErrorMessage(e, 'Không thể tải đơn đặt sân.'));
+        } finally {
+          if (version === requestVersion.current) setLoading(false);
+        }
       }),
     [bookings, status, query, fromDate, toDate, page, run, venue, courtId],
   );
-  useEffect(() => {
-    const t = setTimeout(() => void load(), 300);
-    return () => clearTimeout(t);
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      requestVersion.current++;
+      const t = setTimeout(() => void load(), 300);
+      return () => {
+        clearTimeout(t);
+        requestVersion.current++;
+      };
+    }, [load]),
+  );
   return (
     <Screen>
-      <PageHeader title="Đơn đặt sân" subtitle="Theo dõi đơn trên toàn hệ thống" />
-      <VenueBookingFilter
-        value={venue}
-        onChange={(v) => {
-          setVenue(v);
-          setCourtId('');
-          setPage(0);
-        }}
-      />
-      {venue ? (
-        <SegmentedControl
-          value={courtId}
-          onChange={(v) => {
-            setCourtId(v);
-            setPage(0);
-          }}
-          options={[
-            { value: '', label: 'Mọi sân con' },
-            ...(venue.courts ?? []).map((c) => ({ value: c.venueCourtId, label: c.name })),
-          ]}
-        />
-      ) : null}
-      <Rows>
-        {(['xlsx', 'pdf'] as const).map((format) => (
-          <PrimaryButton
-            key={format}
-            label={`Xuất ${format.toUpperCase()}`}
-            disabled={busy}
-            onPress={() =>
-              void run(async () => {
-                await operations.workspace.bookingExport(
-                  {
-                    venueId: venue?.venueId ?? null,
-                    venueCourtId: courtId || null,
-                    status: status === 'ALL' ? null : status,
-                    query: query.trim() || null,
-                    fromDate: fromDate || null,
-                    toDate: toDate || null,
-                  },
-                  format,
-                );
-                setRevision((v) => v + 1);
-              }, 'Đã yêu cầu xuất báo cáo.')
-            }
-          />
-        ))}
-      </Rows>
-      <ReportExports types="ADMIN_BOOKINGS" revision={revision} />
-      <SegmentedControl
-        value={status}
-        onChange={(v) => {
-          setStatus(v);
-          setPage(0);
-        }}
-        options={[
-          { value: 'ALL', label: 'Tất cả' },
-          ...Object.values(BookingStatus).map((value) => ({
-            value,
-            label: bookingLabels[value] || value,
-          })),
-        ]}
-      />
+      <PageHeader title="Đơn đặt sân" subtitle={`${total} đơn trên toàn hệ thống`} />
       <FormField
         label="Mã đơn / người đặt"
         value={query}
@@ -127,41 +95,138 @@ export function AdminBookingsScreen() {
           setPage(0);
         }}
       />
-      <FormField
-        label="Từ ngày YYYY-MM-DD"
-        value={fromDate}
-        onChangeText={(v) => {
-          setFrom(v);
-          setPage(0);
-        }}
+      <PrimaryButton
+        label={
+          filtersOpen
+            ? 'Thu gọn bộ lọc và báo cáo'
+            : `Bộ lọc và báo cáo${venue || courtId || status !== 'ALL' || fromDate || toDate ? ' · Đang lọc' : ''}`
+        }
+        icon="filter"
+        variant="secondary"
+        onPress={() => setFiltersOpen((value) => !value)}
       />
-      <FormField
-        label="Đến ngày YYYY-MM-DD"
-        value={toDate}
-        onChangeText={(v) => {
-          setTo(v);
-          setPage(0);
-        }}
-      />
-      {items.map((b) => (
-        <Pressable
-          key={b.bookingId}
-          onPress={() =>
-            void run(async () => setSelected(await bookings.getAdminBooking(b.bookingId)))
-          }
-        >
-          <Card>
-            <Title>{b.venueName || b.courtName || b.bookingCode}</Title>
-            <StatusBadge label={bookingLabels[b.status] || b.status} tone={bookingTone(b.status)} />
-            <Copy>
-              #{b.bookingCode} · {formatDate(b.playDate)} · {formatTime(b.startTime)}–
-              {formatTime(b.endTime)}
-            </Copy>
-            <Copy>{formatCurrency(b.totalPrice)}</Copy>
-          </Card>
-        </Pressable>
-      ))}
-      {!busy && !items.length ? <EmptyState title="Không có đơn phù hợp" /> : null}
+      {filtersOpen ? (
+        <Card>
+          <VenueBookingFilter
+            value={venue}
+            onChange={(v) => {
+              setVenue(v);
+              setCourtId('');
+              setPage(0);
+            }}
+          />
+          {venue ? (
+            <SegmentedControl
+              value={courtId}
+              onChange={(v) => {
+                setCourtId(v);
+                setPage(0);
+              }}
+              options={[
+                { value: '', label: 'Mọi sân con' },
+                ...(venue.courts ?? []).map((c) => ({ value: c.venueCourtId, label: c.name })),
+              ]}
+            />
+          ) : null}
+          <Rows>
+            {(['xlsx', 'pdf'] as const).map((format) => (
+              <PrimaryButton
+                key={format}
+                label={`Xuất ${format.toUpperCase()}`}
+                disabled={busy}
+                onPress={() =>
+                  void run(async () => {
+                    await operations.workspace.bookingExport(
+                      {
+                        venueId: venue?.venueId ?? null,
+                        venueCourtId: courtId || null,
+                        status: status === 'ALL' ? null : status,
+                        query: query.trim() || null,
+                        fromDate: fromDate || null,
+                        toDate: toDate || null,
+                      },
+                      format,
+                    );
+                    setRevision((v) => v + 1);
+                  }, 'Đã yêu cầu xuất báo cáo.')
+                }
+              />
+            ))}
+          </Rows>
+          <ReportExports types="ADMIN_BOOKINGS" revision={revision} />
+          <SegmentedControl
+            value={status}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(0);
+            }}
+            options={[
+              { value: 'ALL', label: 'Tất cả' },
+              ...Object.values(BookingStatus).map((value) => ({
+                value,
+                label: bookingLabels[value] || value,
+              })),
+            ]}
+          />
+          <FormField
+            label="Từ ngày YYYY-MM-DD"
+            value={fromDate}
+            onChangeText={(v) => {
+              setFrom(v);
+              setPage(0);
+            }}
+          />
+          <FormField
+            label="Đến ngày YYYY-MM-DD"
+            value={toDate}
+            onChangeText={(v) => {
+              setTo(v);
+              setPage(0);
+            }}
+          />
+        </Card>
+      ) : null}
+      {loading ? (
+        <LoadingState />
+      ) : error ? (
+        <>
+          <EmptyState title="Chưa tải được đơn đặt sân" description={error} />
+          <PrimaryButton label="Thử lại" variant="secondary" onPress={() => void load()} />
+        </>
+      ) : (
+        items.map((b) => (
+          <Pressable
+            key={b.bookingId}
+            accessibilityRole="button"
+            accessibilityLabel={`Xem đơn ${b.bookingCode}`}
+            onPress={() =>
+              void run(async () => setSelected(await bookings.getAdminBooking(b.bookingId)))
+            }
+          >
+            <Card>
+              <Title>{b.venueName || b.courtName || b.bookingCode}</Title>
+              <StatusBadge label={b.status} />
+              <Copy>
+                #{b.bookingCode} · {formatDate(b.playDate)} · {formatTime(b.startTime)}–
+                {formatTime(b.endTime)}
+              </Copy>
+              <Copy>
+                {b.customerName || b.walkInCustomerName || 'Khách đặt sân'} ·{' '}
+                {b.customerPhone || b.walkInCustomerPhone || 'Chưa có số điện thoại'}
+              </Copy>
+              <Copy>
+                Tổng {formatCurrency(b.totalPrice)} · Đã thu{' '}
+                {formatCurrency(
+                  (b.payments ?? [])
+                    .filter((payment) => payment.status === 'SUCCEEDED')
+                    .reduce((sum, payment) => sum + payment.amount, 0),
+                )}
+              </Copy>
+            </Card>
+          </Pressable>
+        ))
+      )}
+      {!loading && !error && !items.length ? <EmptyState title="Không có đơn phù hợp" /> : null}
       <Rows>
         <PrimaryButton
           label="Trước"
@@ -179,33 +244,21 @@ export function AdminBookingsScreen() {
       </Rows>
       <ModalPanel
         visible={!!selected}
-        title={`Đơn #${selected?.bookingCode || ''}`}
+        title="Chi tiết đơn đặt sân"
         onClose={() => setSelected(null)}
       >
         {selected ? (
           <>
-            <Copy>
-              {selected.venueName} · {selected.courtName}
-            </Copy>
-            <Copy>
-              {selected.customerName || 'Khách đặt sân'} ·{' '}
-              {selected.customerPhone || 'Chưa có số điện thoại'}
-            </Copy>
-            <Copy>
-              {formatDate(selected.playDate)} · {formatTime(selected.startTime)}–
-              {formatTime(selected.endTime)}
-            </Copy>
-            <Copy>
-              Tổng: {formatCurrency(selected.totalPrice)} · Còn lại:{' '}
-              {formatCurrency(selected.remainingAmount)}
-            </Copy>
-            <StatusBadge label={bookingLabels[selected.status] || selected.status} />
+            <OwnerBookingSummary booking={selected} detailedPayments />
+            {selected.qrCode ? (
+              <BookingQr value={selected.qrCode} code={selected.bookingCode} />
+            ) : null}
             {selected.cancellation ? (
               <Card>
                 <Title>Yêu cầu hủy</Title>
                 <Copy>{selected.cancellation.reason}</Copy>
                 <Copy>
-                  {selected.cancellation.status} ·{' '}
+                  {statusLabel(selected.cancellation.status)} ·{' '}
                   {formatCurrency(selected.cancellation.refundAmount)}
                 </Copy>
               </Card>
