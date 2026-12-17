@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
-import { AppState, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Keyboard, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { getErrorMessage } from '@/application';
 import type { OwnerVenueOverview } from '@/application/owner/venue-owner-dashboard';
@@ -54,7 +54,8 @@ export function OwnerCheckInScreen() {
   const params = useLocalSearchParams<{ bookingCode?: string; mode?: string }>();
   const { owner, clientFeatures } = useApplication();
   const { run, busy } = useAction();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
+  const cameraSettingsRequired = !!permission && !permission.granted && !permission.canAskAgain;
   const [scan, setScan] = useState(false);
   const scanned = useRef(false);
   const [tab, setTab] = useState('lookup');
@@ -92,6 +93,17 @@ export function OwnerCheckInScreen() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [createdBooking, setCreatedBooking] = useState<OwnerBooking | null>(null);
+
+  useEffect(() => {
+    if (!focused) return;
+    const refreshPermission = () => void getPermission().catch(() => undefined);
+    refreshPermission();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshPermission();
+      else setScan(false);
+    });
+    return () => subscription.remove();
+  }, [focused, getPermission]);
 
   const loadToday = useCallback(async () => {
     setTodayLoading(true);
@@ -400,11 +412,21 @@ export function OwnerCheckInScreen() {
                   <View style={styles.cameraGuide}>
                     <AppIcon name="camera" color={colors.primary} size={36} />
                     <Title>Đưa mã QR vào giữa khung hình</Title>
-                    <Text style={styles.muted}>Quét mã trên vé đặt sân của khách.</Text>
+                    <Text style={styles.muted}>
+                      {cameraSettingsRequired
+                        ? 'Bật quyền Máy ảnh trong Cài đặt → Quyền, rồi quay lại để quét vé.'
+                        : 'Quét mã trên vé đặt sân của khách.'}
+                    </Text>
                   </View>
                 )}
                 <PrimaryButton
-                  label={scan ? 'Dừng máy quay' : 'Mở máy quay'}
+                  label={
+                    scan
+                      ? 'Dừng máy quay'
+                      : cameraSettingsRequired
+                        ? 'Mở cài đặt camera'
+                        : 'Mở máy quay'
+                  }
                   icon="camera"
                   variant="secondary"
                   disabled={busy}
@@ -415,7 +437,12 @@ export function OwnerCheckInScreen() {
                         return;
                       }
                       setActionError('');
-                      if (!permission?.granted && !(await requestPermission()).granted) {
+                      const currentPermission = await getPermission();
+                      if (!currentPermission.granted && !currentPermission.canAskAgain) {
+                        await Linking.openSettings();
+                        return;
+                      }
+                      if (!currentPermission.granted && !(await requestPermission()).granted) {
                         setActionError(
                           'Cần quyền camera để quét mã. Bạn có thể chuyển sang nhập mã đặt sân.',
                         );

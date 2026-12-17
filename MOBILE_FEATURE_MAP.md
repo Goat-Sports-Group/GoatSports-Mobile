@@ -6,6 +6,16 @@
 > route, UI và API liên quan; riêng nhãn `Đã có` không chứng minh mobile đã theo kịp FE.
 > Xem đối chiếu từng nhóm chức năng tại [MOBILE_PARITY_AUDIT.md](./MOBILE_PARITY_AUDIT.md).
 
+## Camera QR check-in Android — bổ sung 2026-12-17
+
+- Camera native trên Emulator đã đọc QR vé thật và gọi API: vé hết hạn/mã sai
+  được báo đúng, có thể quét lại; nhập mã dự phòng vẫn khóa vé đã dùng.
+- Bổ sung **Mở cài đặt camera** khi quyền không thể hỏi lại, cập nhật quyền khi
+  quay về app và dừng camera khi app ra nền. Đã kiểm bật quyền lại và giải phóng
+  camera khi đổi tab/ra nền. Check/lint/contracts đạt.
+- Chưa thử điện thoại thật hoặc xác nhận nhận sân thành công bằng QR còn hạn.
+  Chi tiết: [biên bản QR Android](./ANDROID_QR_CHECKIN_TEST_2026-12-17.md).
+
 ## Lịch chọn ngày trên Android — bổ sung 2026-12-17
 
 - Thay ô gõ ngày trong bộ lọc chủ sân/Admin bằng `DateField`: chọn ngày/tháng/năm,

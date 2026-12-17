@@ -3,6 +3,20 @@
 Ngày đối chiếu gần nhất: **2026-12-17** (Asia/Saigon). Chỉ sửa `GoatSports-Mobile`.
 Ba FE web và các backend giữ nguyên. Không fetch/pull, commit, push hoặc deploy.
 
+## Camera QR check-in Android — bổ sung 17/12/2026
+
+Đã kiểm bằng **CameraView native trên Android Emulator**, đưa ảnh QR vé thật vào
+nguồn camera, tra cứu API thật. QR `GSVNOHU5` đã hết hạn: Android và API web cùng
+báo lỗi hết hạn; mã sai cũng bị từ chối. Nhập mã vé vẫn mở đúng thông tin và khóa
+xác nhận vé đã dùng. Chưa có vé QR còn hiệu lực để kiểm giao dịch nhận sân hoàn tất.
+
+Sửa đường khôi phục quyền: **Mở cài đặt camera** khi Android không cho hỏi lại,
+đọc lại quyền khi về app, dừng camera khi ra nền. Đã kiểm bật quyền trong Cài đặt,
+mở camera lại, chuyển Lịch sử và đưa app ra nền; camera được giải phóng đúng.
+Check/lint/contracts đạt. Không thực hiện nhận sân/thu tiền trên dữ liệu thật.
+
+Xem [biên bản và giới hạn kiểm thử QR](./ANDROID_QR_CHECKIN_TEST_2026-12-17.md).
+
 ## Chọn ngày bằng lịch trên Android — bổ sung 17/12/2026
 
 Thay các `FormField` nhập ngày bằng `DateField` dùng lịch trong app. Đã đăng nhập
